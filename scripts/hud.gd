@@ -23,7 +23,7 @@ var brake_held := false
 func _ready() -> void:
 	if not truck_path.is_empty():
 		truck = get_node(truck_path)
-		if truck.has_signal("state_changed"):
+		if truck and truck.has_signal("state_changed"):
 			truck.state_changed.connect(_refresh_status)
 
 	btn_camera.pressed.connect(_on_camera_pressed)
