@@ -2,7 +2,7 @@ extends VehicleBody3D
 
 signal state_changed
 
-@export var max_engine_force := 1100.0
+@export var max_engine_force := 1150.0
 @export var max_brake_force := 45.0
 @export var max_steer_angle := 0.45
 @export var damage_impulse_threshold := 14.0
@@ -18,7 +18,7 @@ var steer_input := 0.0
 var awd_enabled := true
 var diff_lock_enabled := false
 var gear := 1 # -1 = Reverse, 0 = Neutral, 1..4 = Forward gears
-var use_cockpit := true
+var use_cockpit := false
 
 var _part_hp: Dictionary = {}
 var _detached_count := 0
@@ -108,7 +108,6 @@ func _apply_part_damage(amount: float) -> void:
 			weight = clampf(1.35 - (dist * 0.35), 0.25, 1.35)
 
 		_part_hp[pid] = float(_part_hp[pid]) - (amount * weight)
-
 		part_3d.position.y -= 0.015 * weight
 		part_3d.rotation.x += deg_to_rad(1.2 * weight)
 
