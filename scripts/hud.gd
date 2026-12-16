@@ -9,6 +9,8 @@ extends CanvasLayer
 @onready var btn_diff_lock: Button = $BtnDiffLock
 @onready var btn_gear_down: Button = $BtnGearDown
 @onready var btn_gear_up: Button = $BtnGearUp
+@onready var cockpit_cluster: Control = $CockpitCluster
+@onready var cluster_label: Label = $CockpitCluster/ClusterLabel
 @onready var btn_steer_left: Button = $BtnSteerLeft
 @onready var btn_steer_right: Button = $BtnSteerRight
 @onready var btn_brake: Button = $BtnBrake
@@ -67,6 +69,9 @@ func _process(_delta: float) -> void:
 	if truck.has_method("set_controls"):
 		truck.set_controls(throttle, steer)
 
+	if cockpit_cluster and cockpit_cluster.visible:
+		_refresh_cockpit_cluster()
+
 
 func _on_camera_pressed() -> void:
 	if truck and truck.has_method("toggle_camera"):
@@ -102,12 +107,39 @@ func _on_gear_up_pressed() -> void:
 		truck.shift_gear(1)
 
 
+func _gear_label() -> String:
+	if truck == null:
+		return "1"
+	var gear_val: int = int(truck.get("gear"))
+	return "R" if gear_val == -1 else ("N" if gear_val == 0 else str(gear_val))
+
+
 func _refresh_status() -> void:
 	if truck == null:
 		return
-	var cam_name := "INTERIOR" if truck.get("use_cockpit") else "EXTERIOR"
-	var gear_val: int = int(truck.get("gear"))
-	var gear_text := "R" if gear_val == -1 else ("N" if gear_val == 0 else str(gear_val))
+	var is_cockpit := bool(truck.get("use_cockpit"))
+	var cam_name := "INTERIOR" if is_cockpit else "EXTERIOR"
+	var gear_text := _gear_label()
 	var awd_text := "ON" if truck.get("awd_enabled") else "OFF"
 	var diff_text := "ON" if truck.get("diff_lock_enabled") else "OFF"
 	status_label.text = "CAM: %s | GEAR: %s | AWD: %s | DIFF: %s" % [cam_name, gear_text, awd_text, diff_text]
+
+	if cockpit_cluster:
+		cockpit_cluster.visible = is_cockpit
+		if is_cockpit:
+			_refresh_cockpit_cluster()
+
+
+func _refresh_cockpit_cluster() -> void:
+	if truck == null or cluster_label == null:
+		return
+	var kmh := int(round(float(truck.call("get_speed_kmh")))) if truck.has_method("get_speed_kmh") else 0
+	var pitch := int(round(float(truck.call("get_pitch_deg")))) if truck.has_method("get_pitch_deg") else 0
+	var roll := int(round(float(truck.call("get_roll_deg")))) if truck.has_method("get_roll_deg") else 0
+	var steer_deg := int(round(rad_to_deg(float(truck.get("steering")))))
+	var awd_s := "ON" if truck.get("awd_enabled") else "OFF"
+	var diff_s := "ON" if truck.get("diff_lock_enabled") else "OFF"
+
+	cluster_label.text = "%d KM/H  |  G:%s\nPITCH: %d°  ROLL: %d°\nSTEER: %d°  AWD:%s DIFF:%s" % [
+		kmh, _gear_label(), pitch, roll, steer_deg, awd_s, diff_s
+	]
