@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/truck_controller.gd" id="1_truck"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="2_hud"]
@@ -20,6 +20,12 @@ size = Vector3(200, 1, 200)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
 albedo_color = Color(0.24, 0.34, 0.2, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_chassis"]
+albedo_color = Color(0.78, 0.45, 0.14, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wheel"]
+albedo_color = Color(0.14, 0.14, 0.16, 1)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_chassis"]
 size = Vector3(1.8, 0.8, 4.0)
@@ -86,18 +92,21 @@ shape = SubResource("BoxShape3D_chassis")
 [node name="ChassisMesh" type="MeshInstance3D" parent="Truck"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
 mesh = SubResource("BoxMesh_chassis")
+surface_material_override/0 = SubResource("StandardMaterial3D_chassis")
 
 [node name="CabMesh" type="MeshInstance3D" parent="Truck"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0.1)
 mesh = SubResource("BoxMesh_cab")
+surface_material_override/0 = SubResource("StandardMaterial3D_chassis")
 
 [node name="CockpitCam" type="Camera3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, 1.25, -0.65)
-fov = 75.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.48, 0.35)
+fov = 78.0
 
 [node name="ChaseCam" type="Camera3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0, 2.8, 6.2)
-fov = 70.0
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0, 3.1, 6.8)
+rotation_degrees = Vector3(-20, 0, 0)
+fov = 72.0
 
 [node name="WheelFL" type="VehicleWheel3D" parent="Truck"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 0.1, -1.35)
@@ -110,6 +119,7 @@ suspension_stiffness = 35.0
 [node name="Mesh" type="MeshInstance3D" parent="Truck/WheelFL"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0)
 mesh = SubResource("CylinderMesh_wheel")
+surface_material_override/0 = SubResource("StandardMaterial3D_wheel")
 
 [node name="WheelFR" type="VehicleWheel3D" parent="Truck"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 0.1, -1.35)
@@ -122,6 +132,7 @@ suspension_stiffness = 35.0
 [node name="Mesh" type="MeshInstance3D" parent="Truck/WheelFR"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0)
 mesh = SubResource("CylinderMesh_wheel")
+surface_material_override/0 = SubResource("StandardMaterial3D_wheel")
 
 [node name="WheelRL" type="VehicleWheel3D" parent="Truck"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 0.1, 1.35)
@@ -133,6 +144,7 @@ suspension_stiffness = 35.0
 [node name="Mesh" type="MeshInstance3D" parent="Truck/WheelRL"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0)
 mesh = SubResource("CylinderMesh_wheel")
+surface_material_override/0 = SubResource("StandardMaterial3D_wheel")
 
 [node name="WheelRR" type="VehicleWheel3D" parent="Truck"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 0.1, 1.35)
@@ -144,6 +156,7 @@ suspension_stiffness = 35.0
 [node name="Mesh" type="MeshInstance3D" parent="Truck/WheelRR"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0)
 mesh = SubResource("CylinderMesh_wheel")
+surface_material_override/0 = SubResource("StandardMaterial3D_wheel")
 
 [node name="Parts" type="Node3D" parent="Truck"]
 
@@ -152,12 +165,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, -2.1)
 
 [node name="Mesh" type="MeshInstance3D" parent="Truck/Parts/BumperFront"]
 mesh = SubResource("BoxMesh_bumper")
+surface_material_override/0 = SubResource("StandardMaterial3D_wheel")
 
 [node name="Hood" type="Node3D" parent="Truck/Parts"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, -1.25)
 
 [node name="Mesh" type="MeshInstance3D" parent="Truck/Parts/Hood"]
 mesh = SubResource("BoxMesh_hood")
+surface_material_override/0 = SubResource("StandardMaterial3D_chassis")
 
 [node name="HUD" parent="." instance=ExtResource("2_hud")]
 truck_path = NodePath("../Truck")
