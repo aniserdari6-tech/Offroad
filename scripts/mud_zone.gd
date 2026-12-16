@@ -1,8 +1,8 @@
 extends Area3D
 
-@export var drag_per_second := 2.4
-@export var angular_drag_per_second := 1.6
-@export var diff_lock_assist := 0.35
+@export var drag_force_strength := 950.0
+@export var awd_reduction := 0.25
+@export var diff_lock_reduction := 0.35
 
 var _active_trucks: Array[VehicleBody3D] = []
 
@@ -22,17 +22,20 @@ func _on_body_exited(body: Node) -> void:
 		_active_trucks.erase(body as VehicleBody3D)
 
 
-func _physics_process(delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	for truck in _active_trucks:
 		if not is_instance_valid(truck):
 			continue
 
-		var resistance := drag_per_second
-		if truck.get("awd_enabled"):
-			resistance *= 0.75
-		if truck.get("diff_lock_enabled"):
-			resistance *= (1.0 - diff_lock_assist)
+		var speed := truck.linear_velocity.length()
+		if speed < 0.15:
+			continue
 
-		var damping := clampf(1.0 - (resistance * delta), 0.1, 1.0)
-		truck.linear_velocity *= damping
-		truck.angular_velocity *= clampf(1.0 - (angular_drag_per_second * delta), 0.1, 1.0)
+		var mult := 1.0
+		if truck.get("awd_enabled"):
+			mult -= awd_reduction
+		if truck.get("diff_lock_enabled"):
+			mult -= diff_lock_reduction
+
+		var resist := (drag_force_strength * maxf(mult, 0.25)) * minf(speed, 8.0)
+		truck.apply_central_force(-truck.linear_velocity.normalized() * resist)
