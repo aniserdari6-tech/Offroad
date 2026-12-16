@@ -7,6 +7,8 @@ signal state_changed
 @export var max_steer_angle := 0.48
 @export var min_high_speed_steer := 0.16
 @export var look_sensitivity := 0.0055
+@export var orbit_distance := 7.2
+@export var orbit_height := 2.4
 @export var damage_impulse_threshold := 14.0
 @export var part_max_hp := 100.0
 @export var max_detached_parts := 8
@@ -23,9 +25,8 @@ var gear := 1 # -1 = Reverse, 0 = Neutral, 1..4 = Forward gears
 var use_cockpit := false
 
 var _look_yaw := 0.0
-var _look_pitch := 0.0
+var _look_pitch := 0.25
 var _cockpit_base_rot := Vector3.ZERO
-var _chase_base_rot := Vector3.ZERO
 var _spawn_transform: Transform3D
 var _pending_reset := false
 var _part_hp: Dictionary = {}
@@ -38,8 +39,6 @@ func _ready() -> void:
 	_spawn_transform = global_transform
 	if cockpit_cam:
 		_cockpit_base_rot = cockpit_cam.rotation
-	if chase_cam:
-		_chase_base_rot = chase_cam.rotation
 
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0.0, 0.15, 0.05)
@@ -62,18 +61,22 @@ func _ready() -> void:
 			_part_hp[part.get_instance_id()] = part_max_hp
 
 	_update_camera()
+	_apply_camera_look()
 	state_changed.emit()
 
 
 func add_camera_look(delta_px: Vector2) -> void:
 	_look_yaw -= delta_px.x * look_sensitivity
-	_look_pitch = clampf(_look_pitch - (delta_px.y * look_sensitivity), deg_to_rad(-42.0), deg_to_rad(55.0))
+	if use_cockpit:
+		_look_pitch = clampf(_look_pitch - (delta_px.y * look_sensitivity), deg_to_rad(-38.0), deg_to_rad(50.0))
+	else:
+		_look_pitch = clampf(_look_pitch + (delta_px.y * look_sensitivity), deg_to_rad(4.0), deg_to_rad(68.0))
 	_apply_camera_look()
 
 
 func reset_camera_look() -> void:
 	_look_yaw = 0.0
-	_look_pitch = 0.0
+	_look_pitch = deg_to_rad(22.0) if not use_cockpit else 0.0
 	_apply_camera_look()
 
 
@@ -84,12 +87,18 @@ func _apply_camera_look() -> void:
 			_cockpit_base_rot.y + _look_yaw,
 			_cockpit_base_rot.z
 		)
+
 	if chase_cam:
-		chase_cam.rotation = Vector3(
-			_chase_base_rot.x + _look_pitch,
-			_chase_base_rot.y + _look_yaw,
-			_chase_base_rot.z
+		var horiz_dist := orbit_distance * cos(_look_pitch)
+		var vert_offset := orbit_height + (orbit_distance * sin(_look_pitch) * 0.55)
+		var offset := Vector3(
+			sin(_look_yaw) * horiz_dist,
+			vert_offset,
+			cos(_look_yaw) * horiz_dist
 		)
+		var target_pos := global_position + Vector3(0.0, 1.0, 0.0)
+		chase_cam.global_position = target_pos + offset
+		chase_cam.look_at(target_pos, Vector3.UP)
 
 
 func reset_truck() -> void:
@@ -157,6 +166,7 @@ func _update_camera() -> void:
 		cockpit_cam.current = use_cockpit
 	if chase_cam:
 		chase_cam.current = not use_cockpit
+		chase_cam.top_level = not use_cockpit
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
@@ -286,3 +296,6 @@ func _physics_process(_delta: float) -> void:
 					wheel.engine_force = -rear_force
 			else:
 				wheel.engine_force = 0.0
+
+	if not use_cockpit:
+		_apply_camera_look()
