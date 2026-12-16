@@ -1,0 +1,76 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
+
+[node name="HUD" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="StatusLabel" type="Label" parent="."]
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 560.0
+offset_bottom = 64.0
+text = "CAM: EXTERIOR | GEAR: 1 | AWD: ON | DIFF: OFF"
+
+[node name="BtnCamera" type="Button" parent="."]
+offset_left = 580.0
+offset_top = 18.0
+offset_right = 760.0
+offset_bottom = 78.0
+text = "CAM VIEW"
+
+[node name="BtnAWD" type="Button" parent="."]
+offset_left = 24.0
+offset_top = 86.0
+offset_right = 170.0
+offset_bottom = 146.0
+text = "AWD"
+
+[node name="BtnDiffLock" type="Button" parent="."]
+offset_left = 182.0
+offset_top = 86.0
+offset_right = 340.0
+offset_bottom = 146.0
+text = "DIFF LOCK"
+
+[node name="BtnGearDown" type="Button" parent="."]
+offset_left = 352.0
+offset_top = 86.0
+offset_right = 442.0
+offset_bottom = 146.0
+text = "G-"
+
+[node name="BtnGearUp" type="Button" parent="."]
+offset_left = 454.0
+offset_top = 86.0
+offset_right = 544.0
+offset_bottom = 146.0
+text = "G+"
+
+[node name="BtnSteerLeft" type="Button" parent="."]
+offset_left = 24.0
+offset_top = 460.0
+offset_right = 164.0
+offset_bottom = 610.0
+text = "LEFT"
+
+[node name="BtnSteerRight" type="Button" parent="."]
+offset_left = 180.0
+offset_top = 460.0
+offset_right = 320.0
+offset_bottom = 610.0
+text = "RIGHT"
+
+[node name="BtnBrake" type="Button" parent="."]
+offset_left = 820.0
+offset_top = 460.0
+offset_right = 960.0
+offset_bottom = 610.0
+text = "BRAKE"
+
+[node name="BtnGas" type="Button" parent="."]
+offset_left = 976.0
+offset_top = 460.0
+offset_right = 1126.0
+offset_bottom = 610.0
+text = "GAS"
