@@ -9,8 +9,8 @@ jobs:
   export-android:
     runs-on: ubuntu-latest
     env:
-      GODOT_VERSION: "4.4.1-stable"
-      TEMPLATE_DIR: "4.4.1.stable"
+      GODOT_VERSION: "4.8-stable"
+      TEMPLATE_DIR: "4.8.stable"
 
     steps:
       - name: Checkout repository
@@ -24,12 +24,12 @@ jobs:
 
       - name: Install Godot and Export Templates
         run: |
-          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
-          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          wget -q "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          wget -q "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
 
           unzip -q "Godot_v${GODOT_VERSION}_linux.x86_64.zip"
-          chmod +x Godot_v${GODOT_VERSION}_linux.x86_64
-          sudo mv Godot_v${GODOT_VERSION}_linux.x86_64 /usr/local/bin/godot
+          chmod +x "Godot_v${GODOT_VERSION}_linux.x86_64"
+          sudo mv "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
 
           mkdir -p "$HOME/.local/share/godot/export_templates/${TEMPLATE_DIR}"
           unzip -q "Godot_v${GODOT_VERSION}_export_templates.tpz"
