@@ -4,6 +4,7 @@ extends CanvasLayer
 
 @onready var status_label: Label = $StatusLabel
 @onready var btn_camera: Button = $BtnCamera
+@onready var btn_reset: Button = $BtnReset
 @onready var btn_awd: Button = $BtnAWD
 @onready var btn_diff_lock: Button = $BtnDiffLock
 @onready var btn_gear_down: Button = $BtnGearDown
@@ -27,6 +28,7 @@ func _ready() -> void:
 			truck.state_changed.connect(_refresh_status)
 
 	btn_camera.pressed.connect(_on_camera_pressed)
+	btn_reset.pressed.connect(_on_reset_pressed)
 	btn_awd.pressed.connect(_on_awd_pressed)
 	btn_diff_lock.pressed.connect(_on_diff_lock_pressed)
 	btn_gear_down.pressed.connect(_on_gear_down_pressed)
@@ -44,9 +46,6 @@ func _bind_hold_button(btn: Button, setter: Callable) -> void:
 	btn.button_down.connect(func() -> void: setter.call(true))
 	btn.button_up.connect(func() -> void: setter.call(false))
 	btn.mouse_exited.connect(func() -> void: setter.call(false))
-
-
-	_refresh_status()
 
 
 func _process(_delta: float) -> void:
@@ -72,6 +71,15 @@ func _process(_delta: float) -> void:
 func _on_camera_pressed() -> void:
 	if truck and truck.has_method("toggle_camera"):
 		truck.toggle_camera()
+
+
+func _on_reset_pressed() -> void:
+	steer_left_held = false
+	steer_right_held = false
+	gas_held = false
+	brake_held = false
+	if truck and truck.has_method("reset_truck"):
+		truck.reset_truck()
 
 
 func _on_awd_pressed() -> void:
