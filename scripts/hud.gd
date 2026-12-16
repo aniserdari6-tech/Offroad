@@ -1,0 +1,177 @@
+extends VehicleBody3D
+
+signal state_changed
+
+@export var max_engine_force := 1100.0
+@export var max_brake_force := 45.0
+@export var max_steer_angle := 0.45
+@export var damage_impulse_threshold := 14.0
+@export var part_max_hp := 100.0
+@export var max_detached_parts := 8
+
+@onready var cockpit_cam: Camera3D = $CockpitCam
+@onready var chase_cam: Camera3D = $ChaseCam
+@onready var parts_container: Node3D = $Parts
+
+var throttle_input := 0.0
+var steer_input := 0.0
+var awd_enabled := true
+var diff_lock_enabled := false
+var gear := 1 # -1 = Reverse, 0 = Neutral, 1..4 = Forward gears
+var use_cockpit := true
+
+var _part_hp: Dictionary = {}
+var _detached_count := 0
+var _last_impact_pos := Vector3.ZERO
+var _has_impact_pos := false
+
+
+func _ready() -> void:
+	contact_monitor = true
+	if max_contacts_reported < 4:
+		max_contacts_reported = 4
+	body_entered.connect(_on_body_entered)
+
+	for part in parts_container.get_children():
+		if part is Node3D:
+			_part_hp[part.get_instance_id()] = part_max_hp
+
+	_update_camera()
+	state_changed.emit()
+
+
+func set_controls(throttle: float, steer: float) -> void:
+	throttle_input = clampf(throttle, -1.0, 1.0)
+	steer_input = clampf(steer, -1.0, 1.0)
+
+
+func toggle_camera() -> void:
+	use_cockpit = !use_cockpit
+	_update_camera()
+	state_changed.emit()
+
+
+func toggle_awd() -> void:
+	awd_enabled = !awd_enabled
+	state_changed.emit()
+
+
+func toggle_diff_lock() -> void:
+	diff_lock_enabled = !diff_lock_enabled
+	state_changed.emit()
+
+
+func shift_gear(delta_gear: int) -> void:
+	gear = clampi(gear + delta_gear, -1, 4)
+	state_changed.emit()
+
+
+func _update_camera() -> void:
+	if cockpit_cam:
+		cockpit_cam.current = use_cockpit
+	if chase_cam:
+		chase_cam.current = not use_cockpit
+
+
+func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+	if state.get_contact_count() > 0:
+		_last_impact_pos = state.get_contact_collider_position(0)
+		_has_impact_pos = true
+
+
+func _on_body_entered(other_body: Node) -> void:
+	var impact_speed := linear_velocity.length()
+	if other_body is RigidBody3D:
+		impact_speed += (other_body as RigidBody3D).linear_velocity.length()
+
+	if impact_speed < damage_impulse_threshold:
+		return
+
+	var severity := clampf((impact_speed - damage_impulse_threshold) * 2.2, 8.0, 65.0)
+	_apply_part_damage(severity)
+
+
+func _apply_part_damage(amount: float) -> void:
+	var local_hit := to_local(_last_impact_pos) if _has_impact_pos else Vector3.ZERO
+
+	for part in parts_container.get_children():
+		if not (part is Node3D):
+			continue
+		var part_3d := part as Node3D
+		var pid := part_3d.get_instance_id()
+		if not _part_hp.has(pid):
+			continue
+
+		var weight := 1.0
+		if _has_impact_pos:
+			var dist := part_3d.position.distance_to(local_hit)
+			weight = clampf(1.35 - (dist * 0.35), 0.25, 1.35)
+
+		_part_hp[pid] = float(_part_hp[pid]) - (amount * weight)
+
+		part_3d.position.y -= 0.015 * weight
+		part_3d.rotation.x += deg_to_rad(1.2 * weight)
+
+		if float(_part_hp[pid]) <= 0.0:
+			_part_hp.erase(pid)
+			_detach_part(part_3d)
+
+
+func _detach_part(part_3d: Node3D) -> void:
+	if _detached_count >= max_detached_parts:
+		part_3d.queue_free()
+		return
+
+	_detached_count += 1
+	var world_xf := part_3d.global_transform
+	var parent_node := part_3d.get_parent()
+	if parent_node:
+		parent_node.remove_child(part_3d)
+
+	var debris := RigidBody3D.new()
+	debris.global_transform = world_xf
+	debris.linear_velocity = linear_velocity + Vector3(0.0, 2.0, 0.0)
+	debris.angular_velocity = Vector3(randf_range(-3.0, 3.0), randf_range(-3.0, 3.0), randf_range(-3.0, 3.0))
+
+	var col := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.8, 0.25, 0.8)
+	col.shape = box
+	debris.add_child(col)
+
+	debris.add_child(part_3d)
+	part_3d.position = Vector3.ZERO
+	part_3d.rotation = Vector3.ZERO
+
+	get_tree().current_scene.add_child(debris)
+
+
+func _physics_process(_delta: float) -> void:
+	steering = move_toward(steering, steer_input * max_steer_angle, 0.08)
+
+	var gear_mult := 0.0
+	if gear == -1:
+		gear_mult = -0.65
+	elif gear > 0:
+		gear_mult = 0.35 + (float(gear - 1) * 0.22)
+
+	var drive_force := throttle_input * max_engine_force * gear_mult
+	var brake_val := max_brake_force if (throttle_input < 0.0 and gear > 0 and linear_velocity.length() > 1.0) else 0.0
+
+	var rear_force := drive_force
+	var front_force := drive_force if awd_enabled else 0.0
+	if diff_lock_enabled:
+		rear_force *= 1.2
+		front_force *= 1.2
+
+	for child in get_children():
+		if child is VehicleWheel3D:
+			var wheel := child as VehicleWheel3D
+			wheel.brake = brake_val
+			if wheel.use_as_traction:
+				if wheel.position.z < 0.0:
+					wheel.engine_force = front_force
+				else:
+					wheel.engine_force = rear_force
+			else:
+				wheel.engine_force = 0.0
