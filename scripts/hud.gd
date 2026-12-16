@@ -32,17 +32,19 @@ func _ready() -> void:
 	btn_gear_down.pressed.connect(_on_gear_down_pressed)
 	btn_gear_up.pressed.connect(_on_gear_up_pressed)
 
-	btn_steer_left.button_down.connect(func() -> void: steer_left_held = true)
-	btn_steer_left.button_up.connect(func() -> void: steer_left_held = false)
+	_bind_hold_button(btn_steer_left, func(v: bool) -> void: steer_left_held = v)
+	_bind_hold_button(btn_steer_right, func(v: bool) -> void: steer_right_held = v)
+	_bind_hold_button(btn_gas, func(v: bool) -> void: gas_held = v)
+	_bind_hold_button(btn_brake, func(v: bool) -> void: brake_held = v)
 
-	btn_steer_right.button_down.connect(func() -> void: steer_right_held = true)
-	btn_steer_right.button_up.connect(func() -> void: steer_right_held = false)
+	_refresh_status()
 
-	btn_gas.button_down.connect(func() -> void: gas_held = true)
-	btn_gas.button_up.connect(func() -> void: gas_held = false)
 
-	btn_brake.button_down.connect(func() -> void: brake_held = true)
-	btn_brake.button_up.connect(func() -> void: brake_held = false)
+func _bind_hold_button(btn: Button, setter: Callable) -> void:
+	btn.button_down.connect(func() -> void: setter.call(true))
+	btn.button_up.connect(func() -> void: setter.call(false))
+	btn.mouse_exited.connect(func() -> void: setter.call(false))
+
 
 	_refresh_status()
 
