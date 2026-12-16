@@ -22,6 +22,7 @@ var gear := 1 # -1 = Reverse, 0 = Neutral, 1..4 = Forward gears
 var use_cockpit := false
 
 var _spawn_transform: Transform3D
+var _pending_reset := false
 var _part_hp: Dictionary = {}
 var _detached_count := 0
 var _last_impact_pos := Vector3.ZERO
@@ -55,11 +56,22 @@ func _ready() -> void:
 
 
 func reset_truck() -> void:
-	linear_velocity = Vector3.ZERO
-	angular_velocity = Vector3.ZERO
-	global_transform = _spawn_transform
 	throttle_input = 0.0
 	steer_input = 0.0
+	steering = 0.0
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	_pending_reset = true
+
+	for child in get_children():
+		if child is VehicleWheel3D:
+			var wheel := child as VehicleWheel3D
+			wheel.engine_force = 0.0
+			wheel.brake = 0.0
+			wheel.steering = 0.0
+
+	global_transform = _spawn_transform
+	reset_physics_interpolation()
 	state_changed.emit()
 
 
@@ -89,6 +101,18 @@ func shift_gear(delta_gear: int) -> void:
 	state_changed.emit()
 
 
+func get_speed_kmh() -> float:
+	return linear_velocity.length() * 3.6
+
+
+func get_pitch_deg() -> float:
+	return rad_to_deg(rotation.x)
+
+
+func get_roll_deg() -> float:
+	return rad_to_deg(rotation.z)
+
+
 func _update_camera() -> void:
 	if cockpit_cam:
 		cockpit_cam.current = use_cockpit
@@ -97,6 +121,12 @@ func _update_camera() -> void:
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+	if _pending_reset:
+		state.transform = _spawn_transform
+		state.linear_velocity = Vector3.ZERO
+		state.angular_velocity = Vector3.ZERO
+		_pending_reset = false
+
 	if state.get_contact_count() > 0:
 		_last_impact_pos = state.get_contact_collider_position(0)
 		_has_impact_pos = true
@@ -187,6 +217,9 @@ func _get_gear_multiplier() -> float:
 
 
 func _physics_process(_delta: float) -> void:
+	if _pending_reset:
+		return
+
 	var speed := linear_velocity.length()
 	var speed_factor := clampf(speed / 22.0, 0.0, 1.0)
 	var allowed_steer := lerpf(max_steer_angle, min_high_speed_steer, speed_factor)
