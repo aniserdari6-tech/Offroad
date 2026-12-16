@@ -19,6 +19,13 @@ offset_right = 760.0
 offset_bottom = 78.0
 text = "CAM VIEW"
 
+[node name="BtnReset" type="Button" parent="."]
+offset_left = 772.0
+offset_top = 18.0
+offset_right = 930.0
+offset_bottom = 78.0
+text = "RESET"
+
 [node name="BtnAWD" type="Button" parent="."]
 offset_left = 24.0
 offset_top = 86.0
