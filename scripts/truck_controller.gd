@@ -6,6 +6,7 @@ signal state_changed
 @export var max_brake_force := 40.0
 @export var max_steer_angle := 0.48
 @export var min_high_speed_steer := 0.16
+@export var look_sensitivity := 0.0055
 @export var damage_impulse_threshold := 14.0
 @export var part_max_hp := 100.0
 @export var max_detached_parts := 8
@@ -21,6 +22,10 @@ var diff_lock_enabled := false
 var gear := 1 # -1 = Reverse, 0 = Neutral, 1..4 = Forward gears
 var use_cockpit := false
 
+var _look_yaw := 0.0
+var _look_pitch := 0.0
+var _cockpit_base_rot := Vector3.ZERO
+var _chase_base_rot := Vector3.ZERO
 var _spawn_transform: Transform3D
 var _pending_reset := false
 var _part_hp: Dictionary = {}
@@ -31,6 +36,11 @@ var _has_impact_pos := false
 
 func _ready() -> void:
 	_spawn_transform = global_transform
+	if cockpit_cam:
+		_cockpit_base_rot = cockpit_cam.rotation
+	if chase_cam:
+		_chase_base_rot = chase_cam.rotation
+
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0.0, 0.15, 0.05)
 
@@ -55,12 +65,40 @@ func _ready() -> void:
 	state_changed.emit()
 
 
+func add_camera_look(delta_px: Vector2) -> void:
+	_look_yaw -= delta_px.x * look_sensitivity
+	_look_pitch = clampf(_look_pitch - (delta_px.y * look_sensitivity), deg_to_rad(-42.0), deg_to_rad(55.0))
+	_apply_camera_look()
+
+
+func reset_camera_look() -> void:
+	_look_yaw = 0.0
+	_look_pitch = 0.0
+	_apply_camera_look()
+
+
+func _apply_camera_look() -> void:
+	if cockpit_cam:
+		cockpit_cam.rotation = Vector3(
+			_cockpit_base_rot.x + _look_pitch,
+			_cockpit_base_rot.y + _look_yaw,
+			_cockpit_base_rot.z
+		)
+	if chase_cam:
+		chase_cam.rotation = Vector3(
+			_chase_base_rot.x + _look_pitch,
+			_chase_base_rot.y + _look_yaw,
+			_chase_base_rot.z
+		)
+
+
 func reset_truck() -> void:
 	throttle_input = 0.0
 	steer_input = 0.0
 	steering = 0.0
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
+	reset_camera_look()
 	_pending_reset = true
 
 	for child in get_children():
@@ -82,6 +120,7 @@ func set_controls(throttle: float, steer: float) -> void:
 
 func toggle_camera() -> void:
 	use_cockpit = !use_cockpit
+	reset_camera_look()
 	_update_camera()
 	state_changed.emit()
 
