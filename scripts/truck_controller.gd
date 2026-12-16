@@ -169,8 +169,8 @@ func _physics_process(_delta: float) -> void:
 			wheel.brake = brake_val
 			if wheel.use_as_traction:
 				if wheel.position.z < 0.0:
-					wheel.engine_force = front_force
+					wheel.engine_force = -front_force
 				else:
-					wheel.engine_force = rear_force
+					wheel.engine_force = -rear_force
 			else:
 				wheel.engine_force = 0.0
