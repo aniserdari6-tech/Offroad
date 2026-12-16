@@ -22,6 +22,7 @@ var steer_left_held := false
 var steer_right_held := false
 var gas_held := false
 var brake_held := false
+var _look_touch_index: int = -1
 
 
 func _ready() -> void:
@@ -49,6 +50,23 @@ func _bind_hold_button(btn: Button, setter: Callable) -> void:
 	btn.button_down.connect(func() -> void: setter.call(true))
 	btn.button_up.connect(func() -> void: setter.call(false))
 	btn.mouse_exited.connect(func() -> void: setter.call(false))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if truck == null or not truck.has_method("add_camera_look"):
+		return
+
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed and _look_touch_index == -1:
+			_look_touch_index = touch.index
+		elif not touch.pressed and touch.index == _look_touch_index:
+			_look_touch_index = -1
+
+	elif event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		if drag.index == _look_touch_index:
+			truck.call("add_camera_look", drag.relative)
 
 
 func _process(_delta: float) -> void:
@@ -84,6 +102,7 @@ func _on_reset_pressed() -> void:
 	steer_right_held = false
 	gas_held = false
 	brake_held = false
+	_look_touch_index = -1
 	if truck and truck.has_method("reset_truck"):
 		truck.reset_truck()
 
