@@ -152,21 +152,32 @@ mass = 1600.0
 script = ExtResource("1_truck")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
 shape = SubResource("BoxShape3D_chassis")
 
 [node name="ChassisMesh" type="MeshInstance3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, -0.35)
 mesh = SubResource("BoxMesh_chassis")
 surface_material_override/0 = SubResource("StandardMaterial3D_chassis")
 
+[node name="NoseMesh" type="MeshInstance3D" parent="Truck"]
+transform = Transform3D(1, 0, 0, 0, 0.996195, -0.0871557, 0, 0.0871557, 0.996195, 0, 0.46, -1.55)
+rotation_degrees = Vector3(-5, 0, 0)
+mesh = SubResource("BoxMesh_hood")
+surface_material_override/0 = SubResource("StandardMaterial3D_chassis")
+
 [node name="CabMesh" type="MeshInstance3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0.1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.02, -0.1)
 mesh = SubResource("BoxMesh_cab")
 surface_material_override/0 = SubResource("StandardMaterial3D_chassis")
 
+[node name="BedMesh" type="MeshInstance3D" parent="Truck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 1.15)
+mesh = SubResource("BoxMesh_cab")
+surface_material_override/0 = SubResource("StandardMaterial3D_wheel")
+
 [node name="CockpitCam" type="Camera3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.48, 0.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0.25)
 fov = 78.0
 
 [node name="ChaseCam" type="Camera3D" parent="Truck"]
@@ -180,7 +191,7 @@ use_as_traction = true
 use_as_steering = true
 wheel_radius = 0.45
 suspension_travel = 0.25
-suspension_stiffness = 35.0
+suspension_stiffness = 65.0
 
 [node name="Mesh" type="MeshInstance3D" parent="Truck/WheelFL"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0)
@@ -193,7 +204,7 @@ use_as_traction = true
 use_as_steering = true
 wheel_radius = 0.45
 suspension_travel = 0.25
-suspension_stiffness = 35.0
+suspension_stiffness = 65.0
 
 [node name="Mesh" type="MeshInstance3D" parent="Truck/WheelFR"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0)
@@ -205,7 +216,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 0.1, 1.35)
 use_as_traction = true
 wheel_radius = 0.45
 suspension_travel = 0.25
-suspension_stiffness = 35.0
+suspension_stiffness = 65.0
 
 [node name="Mesh" type="MeshInstance3D" parent="Truck/WheelRL"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0)
@@ -217,7 +228,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 0.1, 1.35)
 use_as_traction = true
 wheel_radius = 0.45
 suspension_travel = 0.25
-suspension_stiffness = 35.0
+suspension_stiffness = 65.0
 
 [node name="Mesh" type="MeshInstance3D" parent="Truck/WheelRR"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0)
