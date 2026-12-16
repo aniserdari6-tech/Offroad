@@ -54,6 +54,21 @@ offset_right = 544.0
 offset_bottom = 146.0
 text = "G+"
 
+[node name="CockpitCluster" type="PanelContainer" parent="."]
+visible = false
+offset_left = 415.0
+offset_top = 520.0
+offset_right = 765.0
+offset_bottom = 695.0
+
+[node name="ClusterLabel" type="Label" parent="CockpitCluster"]
+layout_mode = 2
+text = "0 KM/H  |  G:1
+PITCH: 0°  ROLL: 0°
+STEER: 0°  AWD:ON DIFF:OFF"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="BtnSteerLeft" type="Button" parent="."]
 offset_left = 24.0
 offset_top = 460.0
