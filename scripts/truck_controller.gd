@@ -3,8 +3,9 @@ extends VehicleBody3D
 signal state_changed
 
 @export var max_engine_force := 3600.0
-@export var max_brake_force := 35.0
-@export var max_steer_angle := 0.45
+@export var max_brake_force := 40.0
+@export var max_steer_angle := 0.48
+@export var min_high_speed_steer := 0.16
 @export var damage_impulse_threshold := 14.0
 @export var part_max_hp := 100.0
 @export var max_detached_parts := 8
@@ -20,6 +21,7 @@ var diff_lock_enabled := false
 var gear := 1 # -1 = Reverse, 0 = Neutral, 1..4 = Forward gears
 var use_cockpit := false
 
+var _spawn_transform: Transform3D
 var _part_hp: Dictionary = {}
 var _detached_count := 0
 var _last_impact_pos := Vector3.ZERO
@@ -27,16 +29,37 @@ var _has_impact_pos := false
 
 
 func _ready() -> void:
+	_spawn_transform = global_transform
+	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+	center_of_mass = Vector3(0.0, 0.15, 0.05)
+
 	contact_monitor = true
 	if max_contacts_reported < 4:
 		max_contacts_reported = 4
 	body_entered.connect(_on_body_entered)
+
+	for child in get_children():
+		if child is VehicleWheel3D:
+			var wheel := child as VehicleWheel3D
+			wheel.wheel_friction_slip = 2.6
+			wheel.suspension_stiffness = 65.0
+			wheel.suspension_travel = 0.25
+			wheel.wheel_roll_influence = 0.06
 
 	for part in parts_container.get_children():
 		if part is Node3D:
 			_part_hp[part.get_instance_id()] = part_max_hp
 
 	_update_camera()
+	state_changed.emit()
+
+
+func reset_truck() -> void:
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	global_transform = _spawn_transform
+	throttle_input = 0.0
+	steer_input = 0.0
 	state_changed.emit()
 
 
@@ -164,11 +187,15 @@ func _get_gear_multiplier() -> float:
 
 
 func _physics_process(_delta: float) -> void:
-	steering = move_toward(steering, steer_input * max_steer_angle, 0.08)
+	var speed := linear_velocity.length()
+	var speed_factor := clampf(speed / 22.0, 0.0, 1.0)
+	var allowed_steer := lerpf(max_steer_angle, min_high_speed_steer, speed_factor)
+	var steer_rate := lerpf(0.09, 0.045, speed_factor)
+	steering = move_toward(steering, steer_input * allowed_steer, steer_rate)
 
 	var gear_mult := _get_gear_multiplier()
 	var drive_force := throttle_input * max_engine_force * gear_mult
-	var brake_val := max_brake_force if (throttle_input < 0.0 and gear > 0 and linear_velocity.length() > 1.5) else 0.0
+	var brake_val := max_brake_force if (throttle_input < 0.0 and gear > 0 and speed > 1.5) else 0.0
 
 	var rear_force := drive_force
 	var front_force := drive_force if awd_enabled else 0.0
