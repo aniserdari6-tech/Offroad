@@ -2,8 +2,8 @@ extends VehicleBody3D
 
 signal state_changed
 
-@export var max_engine_force := 1150.0
-@export var max_brake_force := 45.0
+@export var max_engine_force := 3600.0
+@export var max_brake_force := 35.0
 @export var max_steer_angle := 0.45
 @export var damage_impulse_threshold := 14.0
 @export var part_max_hp := 100.0
@@ -145,23 +145,36 @@ func _detach_part(part_3d: Node3D) -> void:
 	get_tree().current_scene.add_child(debris)
 
 
+func _get_gear_multiplier() -> float:
+	match gear:
+		-1:
+			return -0.75
+		0:
+			return 0.0
+		1:
+			return 1.0
+		2:
+			return 0.75
+		3:
+			return 0.55
+		4:
+			return 0.40
+		_:
+			return 0.0
+
+
 func _physics_process(_delta: float) -> void:
 	steering = move_toward(steering, steer_input * max_steer_angle, 0.08)
 
-	var gear_mult := 0.0
-	if gear == -1:
-		gear_mult = -0.65
-	elif gear > 0:
-		gear_mult = 0.35 + (float(gear - 1) * 0.22)
-
+	var gear_mult := _get_gear_multiplier()
 	var drive_force := throttle_input * max_engine_force * gear_mult
-	var brake_val := max_brake_force if (throttle_input < 0.0 and gear > 0 and linear_velocity.length() > 1.0) else 0.0
+	var brake_val := max_brake_force if (throttle_input < 0.0 and gear > 0 and linear_velocity.length() > 1.5) else 0.0
 
 	var rear_force := drive_force
 	var front_force := drive_force if awd_enabled else 0.0
 	if diff_lock_enabled:
-		rear_force *= 1.2
-		front_force *= 1.2
+		rear_force *= 1.25
+		front_force *= 1.25
 
 	for child in get_children():
 		if child is VehicleWheel3D:
