@@ -1,9 +1,10 @@
-[gd_scene load_steps=38 format=3]
+[gd_scene load_steps=50 format=3]
 
 [ext_resource type="Script" path="res://scripts/truck_controller.gd" id="1_truck"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="2_hud"]
 [ext_resource type="Script" path="res://scripts/mud_zone.gd" id="3_mud"]
 [ext_resource type="Script" path="res://scripts/map_builder.gd" id="4_map"]
+[ext_resource type="Script" path="res://scripts/crawler_mesh_builder.gd" id="5_crawler"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.24, 0.45, 0.74, 1)
@@ -82,6 +83,11 @@ transparency = 1
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sand"]
 albedo_color = Color(0.74, 0.62, 0.4, 1)
 roughness = 0.92
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_towhook"]
+albedo_color = Color(0.82, 0.14, 0.1, 1)
+metallic = 0.35
+roughness = 0.4
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_hill_wide"]
 size = Vector3(14.0, 0.55, 10.0)
