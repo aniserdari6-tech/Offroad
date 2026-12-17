@@ -30,8 +30,7 @@ func _make_noise_texture(base_color: Color, var_color: Color, speck_color: Color
 				col = col.lerp(speck_color, 0.55)
 			img.set_pixel(x, y, col)
 
-	var tex := ImageTexture.create_from_image(img)
-	return tex
+	return ImageTexture.create_from_image(img)
 
 
 func _apply_procedural_textures() -> void:
@@ -116,7 +115,7 @@ func _apply_procedural_textures() -> void:
 	tire_mat.uv1_scale = Vector3(6.0, 6.0, 1.0)
 	tire_mat.roughness = 0.82
 
-	for mesh_path in ["../Truck/TubMesh", "../Truck/CabLowerMesh", "../Truck/Parts/Hood/Mesh"]:
+	for mesh_path in ["../Truck/BodyTub", "../Truck/BodyHood"]:
 		var m := get_node_or_null(mesh_path) as MeshInstance3D
 		if m:
 			m.material_override = body_mat
