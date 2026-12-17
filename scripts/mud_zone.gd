@@ -1,10 +1,7 @@
 extends Area3D
 
-@export var drag_force_strength := 950.0
-@export var awd_reduction := 0.25
-@export var diff_lock_reduction := 0.35
-
-var _active_trucks: Array[VehicleBody3D] = []
+@export var drag_force_strength := 850.0
+@export var max_mud_speed := 7.5
 
 
 func _ready() -> void:
@@ -12,30 +9,24 @@ func _ready() -> void:
 	body_exited.connect(_on_body_exited)
 
 
+func _physics_process(_delta: float) -> void:
+	for body in get_overlapping_bodies():
+		if body is VehicleBody3D:
+			var veh := body as VehicleBody3D
+			var speed := veh.linear_velocity.length()
+			if speed > 0.2:
+				var drag_dir := -veh.linear_velocity.normalized()
+				var diff_factor := 0.55 if veh.get("diff_lock_enabled") else 1.0
+				veh.apply_central_force(drag_dir * drag_force_strength * diff_factor)
+				if speed > max_mud_speed:
+					veh.linear_velocity = veh.linear_velocity.normalized() * max_mud_speed
+
+
 func _on_body_entered(body: Node) -> void:
-	if body is VehicleBody3D and not _active_trucks.has(body):
-		_active_trucks.append(body as VehicleBody3D)
+	if body is VehicleBody3D:
+		pass
 
 
 func _on_body_exited(body: Node) -> void:
 	if body is VehicleBody3D:
-		_active_trucks.erase(body as VehicleBody3D)
-
-
-func _physics_process(_delta: float) -> void:
-	for truck in _active_trucks:
-		if not is_instance_valid(truck):
-			continue
-
-		var speed := truck.linear_velocity.length()
-		if speed < 0.15:
-			continue
-
-		var mult := 1.0
-		if truck.get("awd_enabled"):
-			mult -= awd_reduction
-		if truck.get("diff_lock_enabled"):
-			mult -= diff_lock_reduction
-
-		var resist := (drag_force_strength * maxf(mult, 0.25)) * minf(speed, 8.0)
-		truck.apply_central_force(-truck.linear_velocity.normalized() * resist)
+		pass
