@@ -314,6 +314,13 @@ script = ExtResource("1_truck")
 orbit_distance = 8.4
 orbit_height = 2.8
 
+[node name="CrawlerMeshBuilder" type="Node" parent="Truck"]
+script = ExtResource("5_crawler")
+body_material = SubResource("StandardMaterial3D_body")
+trim_material = SubResource("StandardMaterial3D_trim")
+glass_material = SubResource("StandardMaterial3D_glass")
+accent_material = SubResource("StandardMaterial3D_towhook")
+
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Truck"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
 shape = SubResource("BoxShape3D_chassis")
