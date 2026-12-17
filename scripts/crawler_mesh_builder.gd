@@ -75,14 +75,13 @@ func _make_quad_mesh(v00: Vector3, v10: Vector3, v11: Vector3, v01: Vector3, mat
 	return mesh_inst
 
 
-func _add_closed_prism(parent: Node, name: String, pts_bottom: Array[Vector3], pts_top: Array[Vector3], mat: Material) -> void:
+func _add_closed_prism(parent: Node, part_name: String, pts_bottom: Array[Vector3], pts_top: Array[Vector3], mat: Material) -> void:
 	var holder := Node3D.new()
-	holder.name = name
+	holder.name = part_name
 	var count := pts_bottom.size()
 	if count < 3 or pts_top.size() != count:
 		return
 
-	# Top face (counter-clockwise from above)
 	for i in range(1, count - 1):
 		var st_top := SurfaceTool.new()
 		st_top.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -100,7 +99,6 @@ func _add_closed_prism(parent: Node, name: String, pts_bottom: Array[Vector3], p
 			mi.material_override = mat
 		holder.add_child(mi)
 
-	# Bottom face
 	for i in range(1, count - 1):
 		var st_bot := SurfaceTool.new()
 		st_bot.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -118,7 +116,6 @@ func _add_closed_prism(parent: Node, name: String, pts_bottom: Array[Vector3], p
 			mi.material_override = mat
 		holder.add_child(mi)
 
-	# Side quads
 	for i in range(count):
 		var nxt := (i + 1) % count
 		var quad := _make_quad_mesh(pts_bottom[i], pts_bottom[nxt], pts_top[nxt], pts_top[i], mat)
@@ -128,26 +125,24 @@ func _add_closed_prism(parent: Node, name: String, pts_bottom: Array[Vector3], p
 
 
 func _build_contoured_body(truck: VehicleBody3D) -> void:
-	# Tapered front + contoured side tub with lower beltline and slightly flared upper shoulder
 	var bot: Array[Vector3] = [
-		Vector3(-0.88, 0.34, -2.28), # front-left lower
-		Vector3(0.88, 0.34, -2.28),  # front-right lower
-		Vector3(1.04, 0.34, -0.65),  # mid-right lower
-		Vector3(1.02, 0.34, 2.34),   # rear-right lower
-		Vector3(-1.02, 0.34, 2.34),  # rear-left lower
-		Vector3(-1.04, 0.34, -0.65)  # mid-left lower
+		Vector3(-0.88, 0.34, -2.28),
+		Vector3(0.88, 0.34, -2.28),
+		Vector3(1.04, 0.34, -0.65),
+		Vector3(1.02, 0.34, 2.34),
+		Vector3(-1.02, 0.34, 2.34),
+		Vector3(-1.04, 0.34, -0.65)
 	]
 	var top: Array[Vector3] = [
-		Vector3(-0.82, 0.86, -2.18), # front-left hood edge
-		Vector3(0.82, 0.86, -2.18),  # front-right hood edge
-		Vector3(0.98, 0.90, -0.55),  # cowl/door shoulder right
-		Vector3(0.96, 0.92, 2.28),   # rear deck right
-		Vector3(-0.96, 0.92, 2.28),  # rear deck left
-		Vector3(-0.98, 0.90, -0.55)  # cowl/door shoulder left
+		Vector3(-0.82, 0.86, -2.18),
+		Vector3(0.82, 0.86, -2.18),
+		Vector3(0.98, 0.90, -0.55),
+		Vector3(0.96, 0.92, 2.28),
+		Vector3(-0.96, 0.92, 2.28),
+		Vector3(-0.98, 0.90, -0.55)
 	]
 	_add_closed_prism(truck, "ContouredTub", bot, top, body_material)
 
-	# Rear tailgate / bed cap bevel
 	var bed_bot: Array[Vector3] = [
 		Vector3(-0.92, 0.90, 0.65),
 		Vector3(0.92, 0.90, 0.65),
@@ -164,7 +159,6 @@ func _build_contoured_body(truck: VehicleBody3D) -> void:
 
 
 func _build_raked_cabin_and_glass(truck: VehicleBody3D) -> void:
-	# Raked windshield + side greenhouse (sloped back from z=-0.62 at base to z=-0.12 at roof)
 	var glass_bot: Array[Vector3] = [
 		Vector3(-0.84, 0.90, -0.62),
 		Vector3(0.84, 0.90, -0.62),
@@ -179,7 +173,6 @@ func _build_raked_cabin_and_glass(truck: VehicleBody3D) -> void:
 	]
 	_add_closed_prism(truck, "RakedCabinGlass", glass_bot, glass_top, glass_material)
 
-	# Roof cap with slight forward overhang visor
 	var roof_bot: Array[Vector3] = [
 		Vector3(-0.82, 1.48, -0.14),
 		Vector3(0.82, 1.48, -0.14),
@@ -196,7 +189,6 @@ func _build_raked_cabin_and_glass(truck: VehicleBody3D) -> void:
 
 
 func _build_front_bullbar_and_hooks(truck: VehicleBody3D) -> void:
-	# Angled front bullbar / stinger bar ahead of the bumper
 	var bar_bot: Array[Vector3] = [
 		Vector3(-0.62, 0.48, -2.42),
 		Vector3(0.62, 0.48, -2.42),
@@ -211,7 +203,6 @@ func _build_front_bullbar_and_hooks(truck: VehicleBody3D) -> void:
 	]
 	_add_closed_prism(truck, "FrontBullBar", bar_bot, bar_top, trim_material)
 
-	# Red recovery tow hooks on front bumper
 	for side_x in [-0.72, 0.72]:
 		var hk_bot: Array[Vector3] = [
 			Vector3(side_x - 0.08, 0.36, -2.35),
