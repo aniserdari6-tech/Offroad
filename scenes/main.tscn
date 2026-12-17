@@ -331,6 +331,11 @@ script = ExtResource("1_truck")
 orbit_distance = 8.4
 orbit_height = 2.8
 
+[node name="CockpitCam" type="Camera3D" parent="Truck"]
+transform = Transform3D(1, 0, 0, 0, 0.996195, 0.0871557, 0, -0.0871557, 0.996195, 0, 1.44, 0.05)
+rotation_degrees = Vector3(-5, 0, 0)
+fov = 82.0
+
 [node name="ChaseCam" type="Camera3D" parent="Truck"]
 transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0, 3.6, 8.2)
 rotation_degrees = Vector3(-20, 0, 0)
