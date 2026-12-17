@@ -2,13 +2,16 @@ extends VehicleBody3D
 
 signal state_changed
 
-@export var max_engine_force := 3600.0
-@export var max_brake_force := 40.0
+@export var max_engine_force := 3800.0
+@export var max_brake_force := 45.0
 @export var max_steer_angle := 0.48
 @export var min_high_speed_steer := 0.16
+@export var susp_stiffness := 42.0
+@export var susp_travel := 0.32
+@export var susp_roll_influence := 0.16
 @export var look_sensitivity := 0.0055
-@export var orbit_distance := 7.2
-@export var orbit_height := 2.4
+@export var orbit_distance := 8.4
+@export var orbit_height := 2.8
 @export var damage_impulse_threshold := 14.0
 @export var part_max_hp := 100.0
 @export var max_detached_parts := 8
@@ -25,7 +28,7 @@ var gear := 1 # -1 = Reverse, 0 = Neutral, 1..4 = Forward gears
 var use_cockpit := false
 
 var _look_yaw := 0.0
-var _look_pitch := 0.25
+var _look_pitch := 0.32
 var _cockpit_base_rot := Vector3.ZERO
 var _spawn_transform: Transform3D
 var _pending_reset := false
@@ -51,14 +54,15 @@ func _ready() -> void:
 	for child in get_children():
 		if child is VehicleWheel3D:
 			var wheel := child as VehicleWheel3D
-			wheel.wheel_friction_slip = 2.6
-			wheel.suspension_stiffness = 65.0
-			wheel.suspension_travel = 0.25
-			wheel.wheel_roll_influence = 0.06
+			wheel.wheel_friction_slip = 2.5
+			wheel.suspension_stiffness = susp_stiffness
+			wheel.suspension_travel = susp_travel
+			wheel.wheel_roll_influence = susp_roll_influence
 
-	for part in parts_container.get_children():
-		if part is Node3D:
-			_part_hp[part.get_instance_id()] = part_max_hp
+	if parts_container:
+		for part in parts_container.get_children():
+			if part is Node3D:
+				_part_hp[part.get_instance_id()] = part_max_hp
 
 	_update_camera()
 	_apply_camera_look()
@@ -70,13 +74,13 @@ func add_camera_look(delta_px: Vector2) -> void:
 	if use_cockpit:
 		_look_pitch = clampf(_look_pitch - (delta_px.y * look_sensitivity), deg_to_rad(-38.0), deg_to_rad(50.0))
 	else:
-		_look_pitch = clampf(_look_pitch + (delta_px.y * look_sensitivity), deg_to_rad(4.0), deg_to_rad(68.0))
+		_look_pitch = clampf(_look_pitch + (delta_px.y * look_sensitivity), deg_to_rad(5.0), deg_to_rad(68.0))
 	_apply_camera_look()
 
 
 func reset_camera_look() -> void:
 	_look_yaw = 0.0
-	_look_pitch = deg_to_rad(22.0) if not use_cockpit else 0.0
+	_look_pitch = deg_to_rad(20.0) if not use_cockpit else 0.0
 	_apply_camera_look()
 
 
@@ -194,6 +198,8 @@ func _on_body_entered(other_body: Node) -> void:
 
 
 func _apply_part_damage(amount: float) -> void:
+	if parts_container == null:
+		return
 	var local_hit := to_local(_last_impact_pos) if _has_impact_pos else Vector3.ZERO
 
 	for part in parts_container.get_children():
