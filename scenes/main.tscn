@@ -1,4 +1,4 @@
-[gd_scene load_steps=32 format=3]
+[gd_scene load_steps=38 format=3]
 
 [ext_resource type="Script" path="res://scripts/truck_controller.gd" id="1_truck"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="2_hud"]
@@ -6,8 +6,8 @@
 [ext_resource type="Script" path="res://scripts/map_builder.gd" id="4_map"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
-sky_top_color = Color(0.26, 0.46, 0.72, 1)
-sky_horizon_color = Color(0.68, 0.76, 0.84, 1)
+sky_top_color = Color(0.24, 0.45, 0.74, 1)
+sky_horizon_color = Color(0.68, 0.77, 0.85, 1)
 
 [sub_resource type="Sky" id="Sky_1"]
 sky_material = SubResource("ProceduralSkyMaterial_1")
@@ -17,7 +17,7 @@ background_mode = 2
 sky = SubResource("Sky_1")
 fog_enabled = true
 fog_light_color = Color(0.66, 0.73, 0.78, 1)
-fog_density = 0.0035
+fog_density = 0.0032
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
 size = Vector3(500, 1, 500)
@@ -33,28 +33,41 @@ albedo_color = Color(0.29, 0.38, 0.21, 1)
 roughness = 0.9
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_body"]
-albedo_color = Color(0.82, 0.36, 0.1, 1)
-roughness = 0.45
+albedo_color = Color(0.86, 0.32, 0.08, 1)
+metallic = 0.12
+roughness = 0.34
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_trim"]
-albedo_color = Color(0.12, 0.12, 0.14, 1)
-roughness = 0.8
+albedo_color = Color(0.11, 0.12, 0.14, 1)
+roughness = 0.78
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rim"]
-albedo_color = Color(0.75, 0.77, 0.8, 1)
-metallic = 0.75
-roughness = 0.3
+albedo_color = Color(0.18, 0.19, 0.22, 1)
+metallic = 0.82
+roughness = 0.28
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_glass"]
-albedo_color = Color(0.14, 0.22, 0.28, 0.85)
+albedo_color = Color(0.12, 0.2, 0.26, 0.82)
 transparency = 1
-roughness = 0.15
+roughness = 0.12
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lightbar"]
-albedo_color = Color(1.0, 0.92, 0.65, 1)
+albedo_color = Color(1.0, 0.96, 0.82, 1)
 emission_enabled = true
-emission = Color(1.0, 0.85, 0.45, 1)
-emission_energy_multiplier = 1.4
+emission = Color(1.0, 0.9, 0.6, 1)
+emission_energy_multiplier = 1.8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_headlight"]
+albedo_color = Color(1.0, 0.98, 0.9, 1)
+emission_enabled = true
+emission = Color(1.0, 0.95, 0.78, 1)
+emission_energy_multiplier = 2.2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_taillight"]
+albedo_color = Color(0.9, 0.1, 0.1, 1)
+emission_enabled = true
+emission = Color(0.95, 0.12, 0.1, 1)
+emission_energy_multiplier = 1.5
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rock"]
 albedo_color = Color(0.42, 0.42, 0.45, 1)
@@ -83,41 +96,52 @@ size = Vector3(5.0, 0.5, 5.0)
 size = Vector3(5.0, 0.5, 5.0)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_chassis"]
-size = Vector3(1.85, 0.85, 4.1)
+size = Vector3(2.2, 1.05, 4.7)
 
-[sub_resource type="BoxMesh" id="BoxMesh_chassis"]
-size = Vector3(1.85, 0.55, 4.05)
+[sub_resource type="BoxMesh" id="BoxMesh_tub"]
+size = Vector3(2.06, 0.58, 4.45)
 
 [sub_resource type="BoxMesh" id="BoxMesh_hood"]
-size = Vector3(1.68, 0.22, 1.35)
+size = Vector3(1.92, 0.28, 1.65)
+
+[sub_resource type="BoxMesh" id="BoxMesh_grille"]
+size = Vector3(1.56, 0.46, 0.18)
 
 [sub_resource type="BoxMesh" id="BoxMesh_cab_lower"]
-size = Vector3(1.72, 0.45, 1.45)
+size = Vector3(1.98, 0.46, 1.65)
 
 [sub_resource type="BoxMesh" id="BoxMesh_cab_glass"]
-size = Vector3(1.62, 0.34, 1.32)
+size = Vector3(1.88, 0.44, 1.52)
 
 [sub_resource type="BoxMesh" id="BoxMesh_roof_rack"]
-size = Vector3(1.5, 0.08, 1.2)
+size = Vector3(1.94, 0.1, 1.62)
 
-[sub_resource type="BoxMesh" id="BoxMesh_bed_wall"]
-size = Vector3(1.76, 0.42, 1.35)
+[sub_resource type="BoxMesh" id="BoxMesh_lightbar"]
+size = Vector3(1.68, 0.12, 0.16)
 
 [sub_resource type="BoxMesh" id="BoxMesh_fender"]
-size = Vector3(0.26, 0.14, 1.05)
+size = Vector3(0.36, 0.14, 1.28)
+
+[sub_resource type="BoxMesh" id="BoxMesh_slider"]
+size = Vector3(0.18, 0.14, 2.2)
 
 [sub_resource type="BoxMesh" id="BoxMesh_bumper"]
-size = Vector3(2.02, 0.28, 0.36)
+size = Vector3(2.36, 0.34, 0.44)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_lamp"]
+top_radius = 0.12
+bottom_radius = 0.12
+height = 0.12
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_wheel"]
-top_radius = 0.48
-bottom_radius = 0.48
-height = 0.36
+top_radius = 0.58
+bottom_radius = 0.58
+height = 0.44
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_rim"]
-top_radius = 0.28
-bottom_radius = 0.28
-height = 0.38
+top_radius = 0.32
+bottom_radius = 0.32
+height = 0.46
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_rock"]
 size = Vector3(2.4, 1.6, 2.4)
@@ -284,80 +308,126 @@ mesh = SubResource("BoxMesh_sand_pad")
 surface_material_override/0 = SubResource("StandardMaterial3D_sand")
 
 [node name="Truck" type="VehicleBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
-mass = 1600.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+mass = 1850.0
 script = ExtResource("1_truck")
+orbit_distance = 8.4
+orbit_height = 2.8
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
 shape = SubResource("BoxShape3D_chassis")
 
-[node name="ChassisMesh" type="MeshInstance3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.34, 0.0)
-mesh = SubResource("BoxMesh_chassis")
+[node name="TubMesh" type="MeshInstance3D" parent="Truck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0.12)
+mesh = SubResource("BoxMesh_tub")
 surface_material_override/0 = SubResource("StandardMaterial3D_body")
 
+[node name="GrilleMesh" type="MeshInstance3D" parent="Truck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.66, -2.28)
+mesh = SubResource("BoxMesh_grille")
+surface_material_override/0 = SubResource("StandardMaterial3D_trim")
+
+[node name="HeadlightL" type="MeshInstance3D" parent="Truck"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.66, 0.72, -2.32)
+mesh = SubResource("CylinderMesh_lamp")
+surface_material_override/0 = SubResource("StandardMaterial3D_headlight")
+
+[node name="HeadlightR" type="MeshInstance3D" parent="Truck"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.66, 0.72, -2.32)
+mesh = SubResource("CylinderMesh_lamp")
+surface_material_override/0 = SubResource("StandardMaterial3D_headlight")
+
+[node name="TaillightL" type="MeshInstance3D" parent="Truck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.78, 0.66, 2.36)
+mesh = SubResource("CylinderMesh_lamp")
+surface_material_override/0 = SubResource("StandardMaterial3D_taillight")
+
+[node name="TaillightR" type="MeshInstance3D" parent="Truck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.78, 0.66, 2.36)
+mesh = SubResource("CylinderMesh_lamp")
+surface_material_override/0 = SubResource("StandardMaterial3D_taillight")
+
 [node name="CabLowerMesh" type="MeshInstance3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.82, -0.15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.04, -0.1)
 mesh = SubResource("BoxMesh_cab_lower")
 surface_material_override/0 = SubResource("StandardMaterial3D_body")
 
 [node name="CabGlassMesh" type="MeshInstance3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.18, -0.15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.46, -0.1)
 mesh = SubResource("BoxMesh_cab_glass")
 surface_material_override/0 = SubResource("StandardMaterial3D_glass")
 
 [node name="RoofRackMesh" type="MeshInstance3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, -0.15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.72, -0.1)
 mesh = SubResource("BoxMesh_roof_rack")
 surface_material_override/0 = SubResource("StandardMaterial3D_trim")
 
 [node name="LightBarMesh" type="MeshInstance3D" parent="Truck/RoofRackMesh"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, -0.58)
-mesh = SubResource("BoxMesh_bumper")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, -0.76)
+mesh = SubResource("BoxMesh_lightbar")
 surface_material_override/0 = SubResource("StandardMaterial3D_lightbar")
 
-[node name="BedWallMesh" type="MeshInstance3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, 1.25)
-mesh = SubResource("BoxMesh_bed_wall")
+[node name="SliderL" type="MeshInstance3D" parent="Truck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.12, 0.36, 0.0)
+mesh = SubResource("BoxMesh_slider")
 surface_material_override/0 = SubResource("StandardMaterial3D_trim")
 
+[node name="SliderR" type="MeshInstance3D" parent="Truck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.12, 0.36, 0.0)
+mesh = SubResource("BoxMesh_slider")
+surface_material_override/0 = SubResource("StandardMaterial3D_trim")
+
+[node name="RearBumper" type="MeshInstance3D" parent="Truck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.46, 2.38)
+mesh = SubResource("BoxMesh_bumper")
+surface_material_override/0 = SubResource("StandardMaterial3D_trim")
+
+[node name="SpareTire" type="MeshInstance3D" parent="Truck"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0.96, 2.58)
+mesh = SubResource("CylinderMesh_wheel")
+surface_material_override/0 = SubResource("StandardMaterial3D_trim")
+
+[node name="SpareRim" type="MeshInstance3D" parent="Truck/SpareTire"]
+mesh = SubResource("CylinderMesh_rim")
+surface_material_override/0 = SubResource("StandardMaterial3D_rim")
+
 [node name="FenderFL" type="MeshInstance3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.96, 0.56, -1.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.14, 0.76, -1.55)
 mesh = SubResource("BoxMesh_fender")
 surface_material_override/0 = SubResource("StandardMaterial3D_trim")
 
 [node name="FenderFR" type="MeshInstance3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.96, 0.56, -1.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.14, 0.76, -1.55)
 mesh = SubResource("BoxMesh_fender")
 surface_material_override/0 = SubResource("StandardMaterial3D_trim")
 
 [node name="FenderRL" type="MeshInstance3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.96, 0.56, 1.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.14, 0.76, 1.55)
 mesh = SubResource("BoxMesh_fender")
 surface_material_override/0 = SubResource("StandardMaterial3D_trim")
 
 [node name="FenderRR" type="MeshInstance3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.96, 0.56, 1.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.14, 0.76, 1.55)
 mesh = SubResource("BoxMesh_fender")
 surface_material_override/0 = SubResource("StandardMaterial3D_trim")
 
 [node name="CockpitCam" type="Camera3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.08, -0.32)
-fov = 80.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.42, -0.35)
+fov = 82.0
 
 [node name="ChaseCam" type="Camera3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0, 3.1, 6.8)
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0, 3.6, 8.2)
 rotation_degrees = Vector3(-20, 0, 0)
 fov = 72.0
 
 [node name="WheelFL" type="VehicleWheel3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.98, 0.12, -1.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.14, 0.16, -1.55)
 use_as_traction = true
 use_as_steering = true
-wheel_radius = 0.48
-suspension_travel = 0.25
-suspension_stiffness = 65.0
+wheel_radius = 0.58
+suspension_travel = 0.32
+suspension_stiffness = 44.0
 
 [node name="Mesh" type="MeshInstance3D" parent="Truck/WheelFL"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0)
@@ -370,12 +440,12 @@ mesh = SubResource("CylinderMesh_rim")
 surface_material_override/0 = SubResource("StandardMaterial3D_rim")
 
 [node name="WheelFR" type="VehicleWheel3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.98, 0.12, -1.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.14, 0.16, -1.55)
 use_as_traction = true
 use_as_steering = true
-wheel_radius = 0.48
-suspension_travel = 0.25
-suspension_stiffness = 65.0
+wheel_radius = 0.58
+suspension_travel = 0.32
+suspension_stiffness = 44.0
 
 [node name="Mesh" type="MeshInstance3D" parent="Truck/WheelFR"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0)
@@ -388,11 +458,11 @@ mesh = SubResource("CylinderMesh_rim")
 surface_material_override/0 = SubResource("StandardMaterial3D_rim")
 
 [node name="WheelRL" type="VehicleWheel3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.98, 0.12, 1.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.14, 0.16, 1.55)
 use_as_traction = true
-wheel_radius = 0.48
-suspension_travel = 0.25
-suspension_stiffness = 65.0
+wheel_radius = 0.58
+suspension_travel = 0.32
+suspension_stiffness = 44.0
 
 [node name="Mesh" type="MeshInstance3D" parent="Truck/WheelRL"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0)
@@ -405,11 +475,11 @@ mesh = SubResource("CylinderMesh_rim")
 surface_material_override/0 = SubResource("StandardMaterial3D_rim")
 
 [node name="WheelRR" type="VehicleWheel3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.98, 0.12, 1.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.14, 0.16, 1.55)
 use_as_traction = true
-wheel_radius = 0.48
-suspension_travel = 0.25
-suspension_stiffness = 65.0
+wheel_radius = 0.58
+suspension_travel = 0.32
+suspension_stiffness = 44.0
 
 [node name="Mesh" type="MeshInstance3D" parent="Truck/WheelRR"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0)
@@ -424,14 +494,14 @@ surface_material_override/0 = SubResource("StandardMaterial3D_rim")
 [node name="Parts" type="Node3D" parent="Truck"]
 
 [node name="BumperFront" type="Node3D" parent="Truck/Parts"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, -2.12)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.46, -2.42)
 
 [node name="Mesh" type="MeshInstance3D" parent="Truck/Parts/BumperFront"]
 mesh = SubResource("BoxMesh_bumper")
 surface_material_override/0 = SubResource("StandardMaterial3D_trim")
 
 [node name="Hood" type="Node3D" parent="Truck/Parts"]
-transform = Transform3D(1, 0, 0, 0, 0.997564, -0.0697565, 0, 0.0697565, 0.997564, 0, 0.68, -1.35)
+transform = Transform3D(1, 0, 0, 0, 0.997564, -0.0697565, 0, 0.0697565, 0.997564, 0, 0.88, -1.52)
 rotation_degrees = Vector3(-4, 0, 0)
 
 [node name="Mesh" type="MeshInstance3D" parent="Truck/Parts/Hood"]
