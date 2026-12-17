@@ -55,6 +55,18 @@ func _apply_procedural_textures() -> void:
 		Color(0.78, 0.67, 0.45, 1.0),
 		Color(0.54, 0.43, 0.26, 1.0)
 	)
+	var body_tex := _make_noise_texture(
+		Color(0.84, 0.30, 0.07, 1.0),
+		Color(0.92, 0.38, 0.11, 1.0),
+		Color(0.68, 0.22, 0.05, 1.0),
+		256
+	)
+	var tread_tex := _make_noise_texture(
+		Color(0.10, 0.11, 0.13, 1.0),
+		Color(0.18, 0.19, 0.22, 1.0),
+		Color(0.06, 0.06, 0.07, 1.0),
+		256
+	)
 
 	var ground_mesh := get_node_or_null("../Ground/MeshInstance3D") as MeshInstance3D
 	if ground_mesh:
@@ -92,6 +104,27 @@ func _apply_procedural_textures() -> void:
 			s_mat.uv1_scale = Vector3(4.0, 4.0, 1.0)
 			s_mat.roughness = 0.92
 			s_mesh.material_override = s_mat
+
+	var body_mat := StandardMaterial3D.new()
+	body_mat.albedo_texture = body_tex
+	body_mat.uv1_scale = Vector3(2.0, 2.0, 1.0)
+	body_mat.metallic = 0.15
+	body_mat.roughness = 0.32
+
+	var tire_mat := StandardMaterial3D.new()
+	tire_mat.albedo_texture = tread_tex
+	tire_mat.uv1_scale = Vector3(6.0, 6.0, 1.0)
+	tire_mat.roughness = 0.82
+
+	for mesh_path in ["../Truck/TubMesh", "../Truck/CabLowerMesh", "../Truck/Parts/Hood/Mesh"]:
+		var m := get_node_or_null(mesh_path) as MeshInstance3D
+		if m:
+			m.material_override = body_mat
+
+	for wheel_name in ["WheelFL", "WheelFR", "WheelRL", "WheelRR"]:
+		var w_mesh := get_node_or_null("../Truck/%s/Mesh" % wheel_name) as MeshInstance3D
+		if w_mesh:
+			w_mesh.material_override = tire_mat
 
 
 func _spawn_canyon_rocks() -> void:
