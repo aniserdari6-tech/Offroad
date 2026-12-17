@@ -11,10 +11,41 @@ func _ready() -> void:
 	if truck == null:
 		return
 
+	_prepare_materials()
 	_hide_legacy_box_meshes(truck)
 	_build_contoured_body(truck)
 	_build_raked_cabin_and_glass(truck)
 	_build_front_bullbar_and_hooks(truck)
+
+
+func _prepare_materials() -> void:
+	if body_material == null:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.86, 0.32, 0.08, 1.0)
+		m.metallic = 0.12
+		m.roughness = 0.34
+		body_material = m
+	if trim_material == null:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.11, 0.12, 0.14, 1.0)
+		m.roughness = 0.78
+		trim_material = m
+	if glass_material == null:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.12, 0.2, 0.26, 0.82)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.roughness = 0.12
+		glass_material = m
+	if accent_material == null:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.82, 0.14, 0.1, 1.0)
+		m.metallic = 0.35
+		m.roughness = 0.4
+		accent_material = m
+
+	for mat in [body_material, trim_material, glass_material, accent_material]:
+		if mat is BaseMaterial3D:
+			(mat as BaseMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
 
 
 func _hide_legacy_box_meshes(truck: Node) -> void:
@@ -75,13 +106,14 @@ func _make_quad_mesh(v00: Vector3, v10: Vector3, v11: Vector3, v01: Vector3, mat
 	return mesh_inst
 
 
-func _add_closed_prism(parent: Node, part_name: String, pts_bottom: Array[Vector3], pts_top: Array[Vector3], mat: Material) -> void:
+func _add_closed_prism(parent: Node, name: String, pts_bottom: Array[Vector3], pts_top: Array[Vector3], mat: Material) -> void:
 	var holder := Node3D.new()
-	holder.name = part_name
+	holder.name = name
 	var count := pts_bottom.size()
 	if count < 3 or pts_top.size() != count:
 		return
 
+	# Top face
 	for i in range(1, count - 1):
 		var st_top := SurfaceTool.new()
 		st_top.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -99,6 +131,7 @@ func _add_closed_prism(parent: Node, part_name: String, pts_bottom: Array[Vector
 			mi.material_override = mat
 		holder.add_child(mi)
 
+	# Bottom face
 	for i in range(1, count - 1):
 		var st_bot := SurfaceTool.new()
 		st_bot.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -116,6 +149,7 @@ func _add_closed_prism(parent: Node, part_name: String, pts_bottom: Array[Vector
 			mi.material_override = mat
 		holder.add_child(mi)
 
+	# Side quads
 	for i in range(count):
 		var nxt := (i + 1) % count
 		var quad := _make_quad_mesh(pts_bottom[i], pts_bottom[nxt], pts_top[nxt], pts_top[i], mat)
