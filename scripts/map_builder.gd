@@ -18,6 +18,49 @@ func _ready() -> void:
 	_spawn_dirt_town_posts()
 
 
+func _spawn_checkpoints() -> void:
+	var checkpoints := [
+		{"pos": Vector3(-5.5, 0.0, -10.0), "color": Color(0.35, 0.75, 0.35, 1.0)},
+		{"pos": Vector3(-20.0, 0.0, -46.0), "color": Color(0.55, 0.32, 0.14, 1.0)},
+		{"pos": Vector3(17.0, 0.0, -55.0), "color": Color(0.85, 0.45, 0.18, 1.0)},
+		{"pos": Vector3(-12.0, 0.0, -135.0), "color": Color(0.92, 0.76, 0.38, 1.0)}
+	]
+
+	var post_mat := StandardMaterial3D.new()
+	post_mat.albedo_color = Color(0.24, 0.17, 0.11, 1.0)
+	post_mat.roughness = 0.92
+
+	for cp in checkpoints:
+		var base_pos: Vector3 = cp["pos"]
+		var cap_col: Color = cp["color"]
+
+		var marker_root := Node3D.new()
+		marker_root.position = base_pos
+
+		var post := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.14
+		cyl.bottom_radius = 0.18
+		cyl.height = 3.2
+		post.mesh = cyl
+		post.material_override = post_mat
+		post.position = Vector3(0.0, 1.6, 0.0)
+		marker_root.add_child(post)
+
+		var cap := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(0.75, 0.45, 0.25)
+		cap.mesh = box
+		var cap_mat := StandardMaterial3D.new()
+		cap_mat.albedo_color = cap_col
+		cap_mat.roughness = 0.55
+		cap.material_override = cap_mat
+		cap.position = Vector3(0.0, 3.05, 0.0)
+		marker_root.add_child(cap)
+
+		add_child(marker_root)
+
+
 func _make_dirt_texture(base_color: Color, var_color: Color, speck_color: Color, rut_strength := 0.0, tex_size := 512) -> ImageTexture:
 	var img := Image.create(tex_size, tex_size, false, Image.FORMAT_RGBA8)
 	for y in range(tex_size):
