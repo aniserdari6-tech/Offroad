@@ -17,10 +17,14 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _truck == null or _cabin_root == null or not _cabin_root.visible:
+	if _truck == null or _cabin_root == null:
 		return
 
-	if _steering_wheel_3d:
+	var should_show := bool(_truck.get("use_cockpit"))
+	if _cabin_root.visible != should_show:
+		_cabin_root.visible = should_show
+
+	if _cabin_root.visible and _steering_wheel_3d:
 		var steer_rad := float(_truck.get("steering"))
 		_steering_wheel_3d.rotation.z = -steer_rad * 2.4
 
