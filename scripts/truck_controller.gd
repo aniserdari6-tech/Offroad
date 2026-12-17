@@ -2,16 +2,14 @@ extends VehicleBody3D
 
 signal state_changed
 
-@export var max_engine_force := 3800.0
+@export var max_engine_force := 3600.0
 @export var max_brake_force := 45.0
 @export var max_steer_angle := 0.48
 @export var min_high_speed_steer := 0.16
-@export var susp_stiffness := 42.0
-@export var susp_travel := 0.32
-@export var susp_roll_influence := 0.16
 @export var look_sensitivity := 0.0055
 @export var orbit_distance := 8.4
 @export var orbit_height := 2.8
+@export var camera_follow_smoothing := 11.0
 @export var damage_impulse_threshold := 14.0
 @export var part_max_hp := 100.0
 @export var max_detached_parts := 8
@@ -28,7 +26,7 @@ var gear := 1 # -1 = Reverse, 0 = Neutral, 1..4 = Forward gears
 var use_cockpit := false
 
 var _look_yaw := 0.0
-var _look_pitch := 0.32
+var _look_pitch := 0.25
 var _cockpit_base_rot := Vector3.ZERO
 var _spawn_transform: Transform3D
 var _pending_reset := false
@@ -36,6 +34,7 @@ var _part_hp: Dictionary = {}
 var _detached_count := 0
 var _last_impact_pos := Vector3.ZERO
 var _has_impact_pos := false
+var _cam_initialized := false
 
 
 func _ready() -> void:
@@ -54,18 +53,17 @@ func _ready() -> void:
 	for child in get_children():
 		if child is VehicleWheel3D:
 			var wheel := child as VehicleWheel3D
-			wheel.wheel_friction_slip = 2.5
-			wheel.suspension_stiffness = susp_stiffness
-			wheel.suspension_travel = susp_travel
-			wheel.wheel_roll_influence = susp_roll_influence
+			wheel.wheel_friction_slip = 2.4
+			wheel.suspension_stiffness = 40.0
+			wheel.suspension_travel = 0.32
+			wheel.wheel_roll_influence = 0.16
 
-	if parts_container:
-		for part in parts_container.get_children():
-			if part is Node3D:
-				_part_hp[part.get_instance_id()] = part_max_hp
+	for part in parts_container.get_children():
+		if part is Node3D:
+			_part_hp[part.get_instance_id()] = part_max_hp
 
 	_update_camera()
-	_apply_camera_look()
+	_apply_camera_look(1.0)
 	state_changed.emit()
 
 
@@ -74,17 +72,27 @@ func add_camera_look(delta_px: Vector2) -> void:
 	if use_cockpit:
 		_look_pitch = clampf(_look_pitch - (delta_px.y * look_sensitivity), deg_to_rad(-38.0), deg_to_rad(50.0))
 	else:
-		_look_pitch = clampf(_look_pitch + (delta_px.y * look_sensitivity), deg_to_rad(5.0), deg_to_rad(68.0))
-	_apply_camera_look()
+		_look_pitch = clampf(_look_pitch + (delta_px.y * look_sensitivity), deg_to_rad(4.0), deg_to_rad(68.0))
+	_apply_camera_look(1.0)
 
 
 func reset_camera_look() -> void:
 	_look_yaw = 0.0
-	_look_pitch = deg_to_rad(20.0) if not use_cockpit else 0.0
-	_apply_camera_look()
+	_look_pitch = deg_to_rad(22.0) if not use_cockpit else 0.0
+	_cam_initialized = false
+	_apply_camera_look(1.0)
 
 
-func _apply_camera_look() -> void:
+func _is_in_sand_zone() -> bool:
+	var sand := get_parent().get_node_or_null("SandTrialZone") as Node3D
+	if sand == null:
+		return false
+	var dx := absf(global_position.x - sand.global_position.x)
+	var dz := absf(global_position.z - sand.global_position.z)
+	return dx <= 25.0 and dz <= 25.0
+
+
+func _apply_camera_look(smooth_weight := 1.0) -> void:
 	if cockpit_cam:
 		cockpit_cam.rotation = Vector3(
 			_cockpit_base_rot.x + _look_pitch,
@@ -101,7 +109,14 @@ func _apply_camera_look() -> void:
 			cos(_look_yaw) * horiz_dist
 		)
 		var target_pos := global_position + Vector3(0.0, 1.0, 0.0)
-		chase_cam.global_position = target_pos + offset
+		var desired_cam_pos := target_pos + offset
+
+		if not _cam_initialized or smooth_weight >= 0.999:
+			chase_cam.global_position = desired_cam_pos
+			_cam_initialized = true
+		else:
+			chase_cam.global_position = chase_cam.global_position.lerp(desired_cam_pos, clampf(smooth_weight, 0.0, 1.0))
+
 		chase_cam.look_at(target_pos, Vector3.UP)
 
 
@@ -109,6 +124,7 @@ func reset_truck() -> void:
 	throttle_input = 0.0
 	steer_input = 0.0
 	steering = 0.0
+	gear = 1
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	reset_camera_look()
@@ -198,8 +214,6 @@ func _on_body_entered(other_body: Node) -> void:
 
 
 func _apply_part_damage(amount: float) -> void:
-	if parts_container == null:
-		return
 	var local_hit := to_local(_last_impact_pos) if _has_impact_pos else Vector3.ZERO
 
 	for part in parts_container.get_children():
@@ -256,7 +270,7 @@ func _detach_part(part_3d: Node3D) -> void:
 func _get_gear_multiplier() -> float:
 	match gear:
 		-1:
-			return -0.75
+			return -0.82
 		0:
 			return 0.0
 		1:
@@ -271,30 +285,49 @@ func _get_gear_multiplier() -> float:
 			return 0.0
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if _pending_reset:
 		return
 
 	var speed := linear_velocity.length()
+
+	# Smart Reverse: if holding BRAKE/reverse while nearly stopped in a forward gear, shift into Reverse (-1)
+	if throttle_input < -0.1 and gear > 0 and speed < 1.6:
+		gear = -1
+		state_changed.emit()
+
 	var speed_factor := clampf(speed / 22.0, 0.0, 1.0)
 	var allowed_steer := lerpf(max_steer_angle, min_high_speed_steer, speed_factor)
 	var steer_rate := lerpf(0.09, 0.045, speed_factor)
 	steering = move_toward(steering, steer_input * allowed_steer, steer_rate)
 
 	var gear_mult := _get_gear_multiplier()
-	var drive_force := throttle_input * max_engine_force * gear_mult
-	var brake_val := max_brake_force if (throttle_input < 0.0 and gear > 0 and speed > 1.5) else 0.0
+	var effective_throttle := throttle_input
+	if gear == -1 and throttle_input < 0.0:
+		# In Reverse, pressing BRAKE applies reverse throttle smoothly
+		effective_throttle = absf(throttle_input)
+
+	var drive_force := effective_throttle * max_engine_force * gear_mult
+	var brake_val := max_brake_force if (throttle_input < 0.0 and gear > 0 and speed >= 1.6) else 0.0
 
 	var rear_force := drive_force
 	var front_force := drive_force if awd_enabled else 0.0
 	if diff_lock_enabled:
-		rear_force *= 1.25
-		front_force *= 1.25
+		rear_force *= 1.45
+		front_force *= 1.45
+
+	var in_sand := _is_in_sand_zone()
+	var target_slip := 2.4
+	if diff_lock_enabled:
+		target_slip = 1.75
+	if in_sand:
+		target_slip += 0.65
 
 	for child in get_children():
 		if child is VehicleWheel3D:
 			var wheel := child as VehicleWheel3D
 			wheel.brake = brake_val
+			wheel.wheel_friction_slip = target_slip
 			if wheel.use_as_traction:
 				if wheel.position.z < 0.0:
 					wheel.engine_force = -front_force
@@ -304,4 +337,4 @@ func _physics_process(_delta: float) -> void:
 				wheel.engine_force = 0.0
 
 	if not use_cockpit:
-		_apply_camera_look()
+		_apply_camera_look(delta * camera_follow_smoothing)
