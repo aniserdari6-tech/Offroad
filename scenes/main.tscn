@@ -468,10 +468,9 @@ surface_material_override/0 = SubResource("StandardMaterial3D_trim")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.24, -0.25)
 fov = 82.0
 
-[node name="ChaseCam" type="Camera3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0, 3.6, 8.2)
-rotation_degrees = Vector3(-20, 0, 0)
-fov = 72.0
+[node name="CockpitCam" type="Camera3D" parent="Truck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.32, -0.12)
+fov = 82.0
 
 [node name="WheelFL" type="VehicleWheel3D" parent="Truck"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.14, 0.16, -1.55)
