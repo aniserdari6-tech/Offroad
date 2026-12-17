@@ -331,33 +331,6 @@ script = ExtResource("1_truck")
 orbit_distance = 8.4
 orbit_height = 2.8
 
-[node name="CabinDashCowl" type="MeshInstance3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 0.994522, -0.104528, 0, 0.104528, 0.994522, 0, 1.06, -0.84)
-rotation_degrees = Vector3(6, 0, 0)
-mesh = SubResource("BoxMesh_crawler_deck")
-surface_material_override/0 = SubResource("StandardMaterial3D_trim")
-
-[node name="CabinHeaderBar" type="MeshInstance3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.56, -0.52)
-mesh = SubResource("BoxMesh_crawler_deck")
-surface_material_override/0 = SubResource("StandardMaterial3D_trim")
-
-[node name="CabinMirror" type="MeshInstance3D" parent="Truck"]
-transform = Transform3D(1, 0, 0, 0, 0.997564, -0.0697565, 0, 0.0697565, 0.997564, 0, 1.43, -0.5)
-rotation_degrees = Vector3(4, 0, 0)
-mesh = SubResource("BoxMesh_crawler_bull_low")
-surface_material_override/0 = SubResource("StandardMaterial3D_rim")
-
-[node name="CabinWheelRim" type="MeshInstance3D" parent="Truck"]
-transform = Transform3D(0.36, 0, 0, 0, 0.36, 0, 0, 0, 0.08, -0.34, 1.16, -0.62)
-mesh = SubResource("CylinderMesh_wheel")
-surface_material_override/0 = SubResource("StandardMaterial3D_trim")
-
-[node name="CabinWheelHub" type="MeshInstance3D" parent="Truck"]
-transform = Transform3D(0.14, 0, 0, 0, 0.14, 0, 0, 0, 0.1, -0.34, 1.16, -0.61)
-mesh = SubResource("CylinderMesh_rim")
-surface_material_override/0 = SubResource("StandardMaterial3D_body")
-
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Truck"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
 shape = SubResource("BoxShape3D_chassis")
