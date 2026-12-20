@@ -7,11 +7,63 @@ extends Node3D
 @export var model_offset := Vector3(0.0, 0.35, 0.0)
 @export var yaw_degrees := 180.0
 @export var hide_imported_wheels := false
+@export var hide_legacy_body_meshes := true
+
+const LEGACY_BODY_NAMES := [
+	"BodyTub",
+	"BodyHood",
+	"BodyGrille",
+	"BodyWindshield",
+	"BodyRearGlass",
+	"BodyRoof",
+	"BodyRearDeck",
+	"BodyBullBar",
+	"BodyBullBarLeft",
+	"BodyBullBarRight",
+	"BodyTowHook",
+	"BodyTowHookLeft",
+	"BodyTowHookRight"
+]
 
 var _instance: Node3D = null
 
 
+static func attach_to_truck(truck: Node3D) -> Node3D:
+	if truck == null:
+		return null
+
+	var existing := truck.get_node_or_null("WranglerVisual") as Node3D
+	if existing != null:
+		if existing.get_script() == null:
+			var loader_script := load("res://scripts/wrangler_loader.gd") as Script
+			if loader_script:
+				existing.set_script(loader_script)
+				existing.call("apply_model")
+		return existing
+
+	var loader := Node3D.new()
+	loader.name = "WranglerVisual"
+	var script_res := load("res://scripts/wrangler_loader.gd") as Script
+	if script_res:
+		loader.set_script(script_res)
+	truck.add_child(loader)
+	if loader.has_method("apply_model"):
+		loader.call("apply_model")
+	return loader
+
+
 func _ready() -> void:
+	apply_model()
+
+
+func apply_model() -> void:
+	var parent_truck := get_parent() as Node3D
+	if hide_legacy_body_meshes and parent_truck != null:
+		_hide_legacy_meshes(parent_truck)
+
+	if _instance != null and is_instance_valid(_instance):
+		return
+
 	if not ResourceLoader.exists(model_path):
 		push_warning("Missing GLB at: " + model_path)
 		return
@@ -45,6 +97,17 @@ func _ready() -> void:
 
 	if hide_imported_wheels:
 		_hide_wheel_meshes(instance)
+
+
+func _hide_legacy_meshes(root: Node) -> void:
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var current: Node = stack.pop_back()
+		if current != self and current != _instance and current is Node3D:
+			if current.name in LEGACY_BODY_NAMES:
+				(current as Node3D).visible = false
+		for child in current.get_children():
+			stack.append(child)
 
 
 func _compute_local_aabb(root: Node) -> AABB:
