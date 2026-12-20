@@ -15,6 +15,10 @@ var _brake_held := false
 var _left_held := false
 var _right_held := false
 
+var _orbit_touch_index := -1
+var _last_orbit_pos := Vector2.ZERO
+var _button_rects: Array[Rect2] = []
+
 const ZONE_WAYPOINTS := [
 	{"name": "HILL RIDGE", "pos": Vector3(0.0, 0.0, -10.0)},
 	{"name": "MUD BOG", "pos": Vector3(-28.0, 0.0, -46.0)},
@@ -30,6 +34,7 @@ func _ready() -> void:
 	if _truck == null and get_tree().current_scene:
 		_truck = get_tree().current_scene.find_child("Truck", true, false)
 
+	_button_rects.clear()
 	_scan_controls(self)
 
 	if _truck and _truck.has_signal("state_changed"):
@@ -38,11 +43,38 @@ func _ready() -> void:
 	_refresh_button_states()
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if _truck == null or not _truck.has_method("add_camera_look"):
+		return
+
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed:
+			if _orbit_touch_index == -1 and not _is_point_on_button(touch.position):
+				_orbit_touch_index = touch.index
+				_last_orbit_pos = touch.position
+		elif touch.index == _orbit_touch_index:
+			_orbit_touch_index = -1
+
+	elif event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		if drag.index == _orbit_touch_index:
+			var delta := drag.position - _last_orbit_pos
+			_last_orbit_pos = drag.position
+			_truck.call("add_camera_look", delta)
+
+
+func _is_point_on_button(pt: Vector2) -> bool:
+	for rect in _button_rects:
+		if rect.has_point(pt):
+			return true
+	return false
+
+
 func mouse_filter_ignore_tree(node: Node) -> void:
 	for child in node.get_children():
 		if child is Control and not (child is BaseButton):
 			var ctrl := child as Control
-			# Keep full-screen containers from stealing touches away from buttons
 			if ctrl.size.x > 600 and ctrl.size.y > 300:
 				ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		mouse_filter_ignore_tree(child)
@@ -60,6 +92,7 @@ func _scan_controls(node: Node) -> void:
 			var btn := child as Button
 			btn.disabled = false
 			btn.mouse_filter = Control.MOUSE_FILTER_STOP
+			_button_rects.append(btn.get_global_rect())
 			_bind_button(btn)
 		_scan_controls(child)
 
@@ -117,7 +150,8 @@ func _on_hold_changed(action: String, pressed: bool) -> void:
 			_right_held = pressed
 
 	_throttle = (1.0 if _gas_held else 0.0) - (1.0 if _brake_held else 0.0)
-	_steer = (1.0 if _right_held else 0.0) - (1.0 if _left_held else 0.0)
+	# Positive steer turns left in Godot VehicleBody3D; negative turns right.
+	_steer = (1.0 if _left_held else 0.0) - (1.0 if _right_held else 0.0)
 
 	if _truck and _truck.has_method("set_controls"):
 		_truck.call("set_controls", _throttle, _steer)
