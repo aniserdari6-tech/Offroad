@@ -1,6 +1,6 @@
 extends Node3D
 
-@export var model_path := "res://assets/vehicles/wrangler.glb"
+@export var model_path := "res://jeep.glb"
 @export var model_scale := 1.0
 @export var model_offset := Vector3(0.0, 0.35, 0.0)
 @export var yaw_degrees := 180.0
