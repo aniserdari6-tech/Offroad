@@ -66,6 +66,11 @@ func _ready() -> void:
 	_apply_camera_look(1.0)
 	state_changed.emit()
 
+	
+	var wrangler_loader := load("res://scripts/wrangler_loader.gd")
+	if wrangler_loader and wrangler_loader.has_method("attach_to_truck"):
+		wrangler_loader.call("attach_to_truck", self)
+
 
 func add_camera_look(delta_px: Vector2) -> void:
 	_look_yaw -= delta_px.x * look_sensitivity
