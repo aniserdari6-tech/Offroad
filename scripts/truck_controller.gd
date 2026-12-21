@@ -2,10 +2,10 @@ extends VehicleBody3D
 
 signal state_changed
 
-@export var max_engine_force := 3600.0
-@export var max_brake_force := 45.0
+@export var max_engine_force := 3800.0
+@export var max_brake_force := 52.0
 @export var max_steer_angle := 0.48
-@export var min_high_speed_steer := 0.16
+@export var min_high_speed_steer := 0.15
 @export var look_sensitivity := 0.0055
 @export var orbit_distance := 8.4
 @export var orbit_height := 2.8
@@ -24,6 +24,7 @@ var awd_enabled := true
 var diff_lock_enabled := false
 var gear := 1
 var use_cockpit := false
+var surface_name := "DIRT"
 
 var _look_yaw := 0.0
 var _look_pitch := 0.25
@@ -43,7 +44,7 @@ func _ready() -> void:
 		_cockpit_base_rot = cockpit_cam.rotation
 
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	center_of_mass = Vector3(0.0, 0.15, 0.05)
+	center_of_mass = Vector3(0.0, 0.10, 0.05)
 
 	contact_monitor = true
 	if max_contacts_reported < 4:
@@ -55,9 +56,12 @@ func _ready() -> void:
 		if child is VehicleWheel3D:
 			var wheel := child as VehicleWheel3D
 			wheel.wheel_friction_slip = 2.4
-			wheel.suspension_stiffness = 40.0
-			wheel.suspension_travel = 0.32
-			wheel.wheel_roll_influence = 0.16
+			wheel.suspension_stiffness = 44.0
+			wheel.suspension_travel = 0.36
+			wheel.suspension_rest_length = 0.22
+			wheel.damping_compression = 3.2
+			wheel.damping_relaxation = 3.8
+			wheel.wheel_roll_influence = 0.14
 
 	if parts_container != null:
 		for part in parts_container.get_children():
@@ -89,16 +93,17 @@ func reset_camera_look() -> void:
 	_apply_camera_look(1.0)
 
 
-func _is_in_sand_zone() -> bool:
-	var parent_node := get_parent()
-	if parent_node == null:
-		return false
-	var sand := parent_node.get_node_or_null("SandTrialZone") as Node3D
-	if sand == null:
-		return false
-	var dx := absf(global_position.x - sand.global_position.x)
-	var dz := absf(global_position.z - sand.global_position.z)
-	return dx <= 25.0 and dz <= 25.0
+func _detect_surface() -> String:
+	var p := global_position
+	if absf(p.x - (-28.0)) <= 18.0 and absf(p.z - (-46.0)) <= 18.0:
+		return "MUD"
+	if absf(p.x - (-110.0)) <= 35.0 and absf(p.z - 85.0) <= 35.0:
+		return "MUD"
+	if absf(p.x - 0.0) <= 28.0 and absf(p.z - (-135.0)) <= 28.0:
+		return "SAND"
+	if absf(p.x - 34.0) <= 36.0 and absf(p.z - (-55.0)) <= 36.0:
+		return "ROCK"
+	return "DIRT"
 
 
 func _apply_camera_look(smooth_weight := 1.0) -> void:
@@ -204,6 +209,32 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		state.linear_velocity = Vector3.ZERO
 		state.angular_velocity = Vector3.ZERO
 		_pending_reset = false
+
+	surface_name = _detect_surface()
+
+	# Surface drag & rotational damping for heavier off-road feel
+	var drag_mult := 1.0
+	var ang_damp := 0.992
+	match surface_name:
+		"MUD":
+			drag_mult = 0.965 if diff_lock_enabled else 0.935
+			ang_damp = 0.965
+		"SAND":
+			drag_mult = 0.985 if awd_enabled else 0.965
+			ang_damp = 0.982
+		"ROCK":
+			drag_mult = 0.992
+			ang_damp = 0.975
+		_:
+			drag_mult = 0.995
+			ang_damp = 0.990
+
+	state.linear_velocity = Vector3(
+		state.linear_velocity.x * drag_mult,
+		state.linear_velocity.y,
+		state.linear_velocity.z * drag_mult
+	)
+	state.angular_velocity *= ang_damp
 
 	if state.get_contact_count() > 0:
 		_last_impact_pos = state.get_contact_collider_position(0)
@@ -323,15 +354,22 @@ func _physics_process(delta: float) -> void:
 	var rear_force := drive_force
 	var front_force := drive_force if awd_enabled else 0.0
 	if diff_lock_enabled:
-		rear_force *= 1.45
-		front_force *= 1.45
+		rear_force *= 1.55
+		front_force *= 1.55
 
-	var in_sand := _is_in_sand_zone()
 	var target_slip := 2.4
-	if diff_lock_enabled:
-		target_slip = 1.75
-	if in_sand:
-		target_slip += 0.65
+	match surface_name:
+		"MUD":
+			target_slip = 3.65 if not diff_lock_enabled else 2.25
+			rear_force *= 0.80
+			front_force *= 0.85
+		"SAND":
+			target_slip = 3.30 if not awd_enabled else 2.55
+			rear_force *= 0.88
+		"ROCK":
+			target_slip = 1.95 if diff_lock_enabled else 2.35
+		_:
+			target_slip = 1.75 if diff_lock_enabled else 2.35
 
 	for child in get_children():
 		if child is VehicleWheel3D:
