@@ -23,7 +23,11 @@ const ZONE_WAYPOINTS := [
 	{"name": "HILL RIDGE", "pos": Vector3(0.0, 0.0, -10.0)},
 	{"name": "MUD BOG", "pos": Vector3(-28.0, 0.0, -46.0)},
 	{"name": "ROCK CANYON", "pos": Vector3(34.0, 0.0, -55.0)},
-	{"name": "SAND DUNES", "pos": Vector3(0.0, 0.0, -135.0)}
+	{"name": "SAND DUNES", "pos": Vector3(0.0, 0.0, -135.0)},
+	{"name": "SPEED FLAT", "pos": Vector3(0.0, 0.0, -185.0)},
+	{"name": "TIMBER TRAIL", "pos": Vector3(-115.0, 0.0, -110.0)},
+	{"name": "QUARRY MESA", "pos": Vector3(115.0, 0.0, -115.0)},
+	{"name": "MUD BASIN", "pos": Vector3(-110.0, 0.0, 85.0)}
 ]
 
 
