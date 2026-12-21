@@ -64,8 +64,9 @@ func _ready() -> void:
 			if part is Node3D:
 				_part_hp[part.get_instance_id()] = part_max_hp
 
-	var wrangler_loader_script := preload("res://scripts/wrangler_loader.gd")
-	wrangler_loader_script.attach_to_truck(self)
+	var loader_script := load("res://scripts/wrangler_loader.gd")
+	if loader_script != null and loader_script.has_method("attach_to_truck"):
+		loader_script.call("attach_to_truck", self)
 
 	_update_camera()
 	_apply_camera_look(1.0)
