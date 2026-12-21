@@ -1,428 +1,337 @@
 extends Node3D
 
 @export var map_half_size := 250.0
-@export var rock_count := 34
-@export var dune_count := 18
-@export var fence_post_count := 24
+@export var seed_value := 4242
 
 var _rng := RandomNumberGenerator.new()
 
+const CHECKPOINTS := [
+	{"name": "HILL RIDGE", "pos": Vector3(0.0, 0.0, -10.0), "color": Color(0.95, 0.72, 0.20, 1.0)},
+	{"name": "MUD BOG", "pos": Vector3(-28.0, 0.0, -46.0), "color": Color(0.32, 0.62, 0.30, 1.0)},
+	{"name": "ROCK CANYON", "pos": Vector3(34.0, 0.0, -55.0), "color": Color(0.88, 0.34, 0.24, 1.0)},
+	{"name": "SAND DUNES", "pos": Vector3(0.0, 0.0, -135.0), "color": Color(0.92, 0.80, 0.45, 1.0)},
+	{"name": "SPEED FLAT", "pos": Vector3(0.0, 0.0, -185.0), "color": Color(0.25, 0.75, 0.95, 1.0)},
+	{"name": "TIMBER TRAIL", "pos": Vector3(-115.0, 0.0, -110.0), "color": Color(0.68, 0.45, 0.24, 1.0)},
+	{"name": "QUARRY MESA", "pos": Vector3(115.0, 0.0, -115.0), "color": Color(0.85, 0.52, 0.28, 1.0)},
+	{"name": "MUD BASIN", "pos": Vector3(-110.0, 0.0, 85.0), "color": Color(0.45, 0.33, 0.22, 1.0)}
+]
+
 
 func _ready() -> void:
-	_rng.seed = 42077
-	_apply_procedural_textures()
-	_flush_terrain_mounds()
-	_spawn_canyon_rocks()
-	_spawn_sand_dunes()
-	_spawn_mud_borders()
-	_spawn_dirt_town_posts()
+	_rng.seed = seed_value
+	_build_ground_and_skirt()
+	_build_starter_boulders()
+	_spawn_checkpoints()
+	_expand_world_sectors()
+
+
+func _make_shared_mat(color: Color, roughness := 0.9, metallic := 0.0) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = roughness
+	mat.metallic = metallic
+	return mat
+
+
+func _build_ground_and_skirt() -> void:
+	var ground_mat := _make_shared_mat(Color(0.46, 0.35, 0.24, 1.0), 0.94)
+	var skirt_mat := _make_shared_mat(Color(0.28, 0.20, 0.14, 1.0), 0.98)
+
+	var ground_body := StaticBody3D.new()
+	ground_body.name = "DirtTownGround"
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(map_half_size * 2.0, 2.0, map_half_size * 2.0)
+	var col := CollisionShape3D.new()
+	col.shape = shape
+	col.position = Vector3(0.0, -1.0, 0.0)
+	ground_body.add_child(col)
+
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(map_half_size * 2.0, 0.4, map_half_size * 2.0)
+	var vis := MeshInstance3D.new()
+	vis.mesh = mesh
+	vis.material_override = ground_mat
+	vis.position = Vector3(0.0, -0.2, 0.0)
+	ground_body.add_child(vis)
+	add_child(ground_body)
+
+	var skirt_thickness := 10.0
+	var skirt_depth := 28.0
+	var span := map_half_size * 2.0
+	var skirt_specs := [
+		{"pos": Vector3(0.0, -skirt_depth * 0.5, -map_half_size), "size": Vector3(span, skirt_depth, skirt_thickness)},
+		{"pos": Vector3(0.0, -skirt_depth * 0.5, map_half_size), "size": Vector3(span, skirt_depth, skirt_thickness)},
+		{"pos": Vector3(-map_half_size, -skirt_depth * 0.5, 0.0), "size": Vector3(skirt_thickness, skirt_depth, span)},
+		{"pos": Vector3(map_half_size, -skirt_depth * 0.5, 0.0), "size": Vector3(skirt_thickness, skirt_depth, span)}
+	]
+	for s in skirt_specs:
+		var sm := BoxMesh.new()
+		sm.size = s["size"]
+		var s_node := MeshInstance3D.new()
+		s_node.mesh = sm
+		s_node.material_override = skirt_mat
+		s_node.position = s["pos"]
+		add_child(s_node)
+
+
+func _build_starter_boulders() -> void:
+	var rock_mat := _make_shared_mat(Color(0.42, 0.33, 0.24, 1.0), 0.93)
+	var center := Vector3(34.0, 0.0, -55.0)
+
+	for i in range(24):
+		var angle := _rng.randf_range(0.0, TAU)
+		var dist := _rng.randf_range(7.0, 34.0)
+		var pos := center + Vector3(cos(angle) * dist, 0.0, sin(angle) * dist)
+		var radius := _rng.randf_range(1.6, 3.8)
+		var height := _rng.randf_range(1.2, 2.8)
+
+		var body := StaticBody3D.new()
+		body.position = pos + Vector3(0.0, height * 0.45, 0.0)
+
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = radius * 0.72
+		cyl.bottom_radius = radius
+		cyl.height = height
+
+		var vis := MeshInstance3D.new()
+		vis.mesh = cyl
+		vis.material_override = rock_mat
+		vis.scale = Vector3(1.0, 1.0, _rng.randf_range(0.8, 1.25))
+		body.add_child(vis)
+
+		var shape := CylinderShape3D.new()
+		shape.radius = radius * 0.88
+		shape.height = height
+		var col := CollisionShape3D.new()
+		col.shape = shape
+		body.add_child(col)
+
+		add_child(body)
 
 
 func _spawn_checkpoints() -> void:
-	var checkpoints := [
-		{"pos": Vector3(-5.5, 0.0, -10.0), "color": Color(0.35, 0.75, 0.35, 1.0)},
-		{"pos": Vector3(-20.0, 0.0, -46.0), "color": Color(0.55, 0.32, 0.14, 1.0)},
-		{"pos": Vector3(17.0, 0.0, -55.0), "color": Color(0.85, 0.45, 0.18, 1.0)},
-		{"pos": Vector3(-12.0, 0.0, -135.0), "color": Color(0.92, 0.76, 0.38, 1.0)}
-	]
+	var pole_mesh := CylinderMesh.new()
+	pole_mesh.top_radius = 0.22
+	pole_mesh.bottom_radius = 0.26
+	pole_mesh.height = 6.5
 
-	var post_mat := StandardMaterial3D.new()
-	post_mat.albedo_color = Color(0.24, 0.17, 0.11, 1.0)
-	post_mat.roughness = 0.92
+	var cap_mesh := SphereMesh.new()
+	cap_mesh.radius = 0.75
+	cap_mesh.height = 1.5
 
-	for cp in checkpoints:
-		var base_pos: Vector3 = cp["pos"]
-		var cap_col: Color = cp["color"]
+	for cp in CHECKPOINTS:
+		var pos: Vector3 = cp["pos"]
+		var color: Color = cp["color"]
+		var mat := _make_shared_mat(color, 0.45)
 
-		var marker_root := Node3D.new()
-		marker_root.position = base_pos
+		var pole := MeshInstance3D.new()
+		pole.mesh = pole_mesh
+		pole.material_override = _make_shared_mat(Color(0.24, 0.22, 0.20, 1.0), 0.85)
+		pole.position = pos + Vector3(0.0, 3.25, 0.0)
+		add_child(pole)
 
-		var post := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.14
-		cyl.bottom_radius = 0.18
-		cyl.height = 3.2
-		post.mesh = cyl
-		post.material_override = post_mat
-		post.position = Vector3(0.0, 1.6, 0.0)
-		marker_root.add_child(post)
-
-		var cap := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(0.75, 0.45, 0.25)
-		cap.mesh = box
-		var cap_mat := StandardMaterial3D.new()
-		cap_mat.albedo_color = cap_col
-		cap_mat.roughness = 0.55
-		cap.material_override = cap_mat
-		cap.position = Vector3(0.0, 3.05, 0.0)
-		marker_root.add_child(cap)
-
-		add_child(marker_root)
+		var cap_node := MeshInstance3D.new()
+		cap_node.mesh = cap_mesh
+		cap_node.material_override = mat
+		cap_node.position = pos + Vector3(0.0, 6.8, 0.0)
+		add_child(cap_node)
 
 
-func _make_dirt_texture(base_color: Color, var_color: Color, speck_color: Color, rut_strength := 0.0, tex_size := 512) -> ImageTexture:
-	var img := Image.create(tex_size, tex_size, false, Image.FORMAT_RGBA8)
-	for y in range(tex_size):
-		for x in range(tex_size):
-			var nx := float(x) / float(tex_size)
-			var ny := float(y) / float(tex_size)
-
-			var wave1 := sin(nx * TAU * 4.0 + cos(ny * TAU * 3.0) * 1.4) * 0.5 + 0.5
-			var wave2 := sin(ny * TAU * 9.0 + cos(nx * TAU * 7.0) * 1.1) * 0.5 + 0.5
-			var grain := fmod(sin(float(x * 12.9898 + y * 78.233)) * 43758.5453, 1.0)
-			if grain < 0.0:
-				grain += 1.0
-
-			var blend := wave1 * 0.45 + wave2 * 0.25 + grain * 0.30
-
-			if rut_strength > 0.0:
-				var rut := pow(abs(sin(nx * TAU * 2.0)), 6.0)
-				blend = clampf(blend - rut * rut_strength, 0.0, 1.0)
-
-			var col := base_color.lerp(var_color, blend)
-			if grain > 0.86:
-				col = col.lerp(speck_color, 0.65)
-			elif grain < 0.12:
-				col = col.darkened(0.18)
-
-			img.set_pixel(x, y, col)
-
-	return ImageTexture.create_from_image(img)
+func _expand_world_sectors() -> void:
+	_build_perimeter_ridges()
+	_build_speed_flat_north()
+	_build_timber_trail_nw()
+	_build_quarry_mesa_ne()
+	_build_basin_crossing_sw()
 
 
-func _make_normal_from_noise(strength := 2.4, tex_size := 256) -> ImageTexture:
-	var img := Image.create(tex_size, tex_size, false, Image.FORMAT_RGBA8)
-	for y in range(tex_size):
-		for x in range(tex_size):
-			var h_l := fmod(sin(float((x - 1) * 12.9898 + y * 78.233)) * 43758.5453, 1.0)
-			var h_r := fmod(sin(float((x + 1) * 12.9898 + y * 78.233)) * 43758.5453, 1.0)
-			var h_d := fmod(sin(float(x * 12.9898 + (y - 1) * 78.233)) * 43758.5453, 1.0)
-			var h_u := fmod(sin(float(x * 12.9898 + (y + 1) * 78.233)) * 43758.5453, 1.0)
+func _build_perimeter_ridges() -> void:
+	var rock_mat := _make_shared_mat(Color(0.36, 0.27, 0.19, 1.0), 0.94)
+	var post_mat := _make_shared_mat(Color(0.22, 0.15, 0.09, 1.0), 0.92)
 
-			var dx := (h_l - h_r) * strength * 0.15
-			var dy := (h_d - h_u) * strength * 0.15
-			var n := Vector3(dx, dy, 1.0).normalized()
-			img.set_pixel(x, y, Color(n.x * 0.5 + 0.5, n.y * 0.5 + 0.5, n.z * 0.5 + 0.5, 1.0))
+	var ridge_mesh := CylinderMesh.new()
+	ridge_mesh.top_radius = 4.5
+	ridge_mesh.bottom_radius = 11.0
+	ridge_mesh.height = 9.0
 
-	return ImageTexture.create_from_image(img)
+	var post_mesh := BoxMesh.new()
+	post_mesh.size = Vector3(0.45, 2.6, 0.45)
 
+	var boundary := 225.0
+	var step := 36.0
 
-func _apply_procedural_textures() -> void:
-	var dirt_tex := _make_dirt_texture(
-		Color(0.34, 0.25, 0.16, 1.0),
-		Color(0.47, 0.36, 0.23, 1.0),
-		Color(0.20, 0.14, 0.09, 1.0),
-		0.18
-	)
-	var dirt_normal := _make_normal_from_noise(2.6)
+	for i in range(13):
+		var offset := -boundary + (i * step)
+		var edges := [
+			Vector3(offset, 0.0, -boundary),
+			Vector3(offset, 0.0, boundary),
+			Vector3(-boundary, 0.0, offset),
+			Vector3(boundary, 0.0, offset)
+		]
+		for pos in edges:
+			var jitter := Vector3(_rng.randf_range(-4.0, 4.0), 0.0, _rng.randf_range(-4.0, 4.0))
+			var scale_y := _rng.randf_range(0.75, 1.65)
+			var scale_xz := _rng.randf_range(0.9, 1.4)
 
-	var mud_tex := _make_dirt_texture(
-		Color(0.14, 0.08, 0.04, 1.0),
-		Color(0.24, 0.14, 0.07, 1.0),
-		Color(0.08, 0.04, 0.02, 1.0),
-		0.35
-	)
-	var mud_normal := _make_normal_from_noise(3.4)
+			var ridge_body := StaticBody3D.new()
+			ridge_body.position = pos + jitter + Vector3(0.0, 3.8 * scale_y, 0.0)
 
-	var rock_tex := _make_dirt_texture(
-		Color(0.38, 0.31, 0.25, 1.0),
-		Color(0.52, 0.44, 0.36, 1.0),
-		Color(0.22, 0.17, 0.13, 1.0),
-		0.0
-	)
-	var rock_normal := _make_normal_from_noise(3.2)
+			var mound := MeshInstance3D.new()
+			mound.mesh = ridge_mesh
+			mound.material_override = rock_mat
+			mound.scale = Vector3(scale_xz, scale_y, scale_xz)
+			ridge_body.add_child(mound)
 
-	var sand_tex := _make_dirt_texture(
-		Color(0.62, 0.49, 0.30, 1.0),
-		Color(0.75, 0.61, 0.39, 1.0),
-		Color(0.44, 0.33, 0.19, 1.0),
-		0.12
-	)
+			var shape := CylinderShape3D.new()
+			shape.radius = 7.5 * scale_xz
+			shape.height = 9.0 * scale_y
+			var col := CollisionShape3D.new()
+			col.shape = shape
+			ridge_body.add_child(col)
+			add_child(ridge_body)
 
-	var ground_mesh := get_node_or_null("../Ground/MeshInstance3D") as MeshInstance3D
-	if ground_mesh:
-		var mat := StandardMaterial3D.new()
-		mat.albedo_texture = dirt_tex
-		mat.normal_enabled = true
-		mat.normal_texture = dirt_normal
-		mat.normal_scale = 0.85
-		mat.uv1_scale = Vector3(54.0, 54.0, 1.0)
-		mat.roughness = 0.94
-		ground_mesh.material_override = mat
-
-	for mud_node in get_tree().get_nodes_in_group("mud_zones"):
-		var m_mesh := mud_node.get_node_or_null("MeshInstance3D") as MeshInstance3D
-		if m_mesh:
-			var m_mat := StandardMaterial3D.new()
-			m_mat.albedo_texture = mud_tex
-			m_mat.normal_enabled = true
-			m_mat.normal_texture = mud_normal
-			m_mat.normal_scale = 1.1
-			m_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.94)
-			m_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			m_mat.uv1_scale = Vector3(3.5, 3.5, 1.0)
-			m_mat.roughness = 0.22
-			m_mat.metallic = 0.08
-			m_mesh.material_override = m_mat
-
-	for rock_node in get_tree().get_nodes_in_group("rocks"):
-		var r_mesh := rock_node.get_node_or_null("MeshInstance3D") as MeshInstance3D
-		if r_mesh:
-			var r_mat := StandardMaterial3D.new()
-			r_mat.albedo_texture = rock_tex
-			r_mat.normal_enabled = true
-			r_mat.normal_texture = rock_normal
-			r_mat.normal_scale = 1.0
-			r_mat.uv1_scale = Vector3(1.8, 1.8, 1.0)
-			r_mat.roughness = 0.88
-			r_mesh.material_override = r_mat
-
-	for sand_node in get_tree().get_nodes_in_group("sand_zones"):
-		var s_mesh := sand_node.get_node_or_null("MeshInstance3D") as MeshInstance3D
-		if s_mesh:
-			var s_mat := StandardMaterial3D.new()
-			s_mat.albedo_texture = sand_tex
-			s_mat.uv1_scale = Vector3(5.0, 5.0, 1.0)
-			s_mat.roughness = 0.95
-			s_mesh.material_override = s_mat
-
-	var body_tex := _make_dirt_texture(
-		Color(0.82, 0.30, 0.08, 1.0),
-		Color(0.90, 0.38, 0.12, 1.0),
-		Color(0.45, 0.32, 0.18, 1.0),
-		0.0,
-		256
-	)
-	var tread_tex := _make_dirt_texture(
-		Color(0.11, 0.09, 0.08, 1.0),
-		Color(0.22, 0.17, 0.12, 1.0),
-		Color(0.06, 0.05, 0.04, 1.0),
-		0.25,
-		256
-	)
-
-	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_texture = body_tex
-	body_mat.uv1_scale = Vector3(2.0, 2.0, 1.0)
-	body_mat.metallic = 0.14
-	body_mat.roughness = 0.38
-
-	var tire_mat := StandardMaterial3D.new()
-	tire_mat.albedo_texture = tread_tex
-	tire_mat.uv1_scale = Vector3(6.0, 6.0, 1.0)
-	tire_mat.roughness = 0.88
-
-	for mesh_path in ["../Truck/BodyTub", "../Truck/BodyHood"]:
-		var m := get_node_or_null(mesh_path) as MeshInstance3D
-		if m:
-			m.material_override = body_mat
-
-	for wheel_name in ["WheelFL", "WheelFR", "WheelRL", "WheelRR"]:
-		var w_mesh := get_node_or_null("../Truck/%s/Mesh" % wheel_name) as MeshInstance3D
-		if w_mesh:
-			w_mesh.material_override = tire_mat
+			if i % 2 == 0:
+				var post := MeshInstance3D.new()
+				post.mesh = post_mesh
+				post.material_override = post_mat
+				post.position = pos + Vector3(0.0, 1.3, 0.0)
+				add_child(post)
 
 
-func _flush_terrain_mounds() -> void:
-	# Sink tilted mounds/bumps slightly and add a wider base skirt down to y = -0.05
-	# so corners never float or show sharp gaps against the main ground plane.
-	var skirt_mat := StandardMaterial3D.new()
-	skirt_mat.albedo_color = Color(0.32, 0.23, 0.15, 1.0)
-	skirt_mat.roughness = 0.95
+func _build_speed_flat_north() -> void:
+	var strip_mat := _make_shared_mat(Color(0.44, 0.35, 0.25, 1.0), 0.82)
+	var marker_mat := _make_shared_mat(Color(0.88, 0.68, 0.22, 1.0), 0.5)
 
-	var sand_skirt_mat := StandardMaterial3D.new()
-	sand_skirt_mat.albedo_color = Color(0.54, 0.42, 0.25, 1.0)
-	sand_skirt_mat.roughness = 0.95
+	var strip_mesh := BoxMesh.new()
+	strip_mesh.size = Vector3(26.0, 0.14, 110.0)
 
-	for node_name in ["HillMound1", "BumpLeft1", "BumpRight1", "HillMound2", "TestRamp"]:
-		var mound := get_node_or_null("../%s" % node_name) as Node3D
-		if mound == null:
-			continue
-		mound.position.y -= 0.10
-		var skirt := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(6.2, 0.36, 6.2) if "Bump" in node_name else Vector3(13.6, 0.42, 9.6)
-		skirt.mesh = box
-		skirt.material_override = skirt_mat
-		skirt.position = Vector3(mound.position.x, -0.14, mound.position.z)
-		add_child(skirt)
+	var strip := MeshInstance3D.new()
+	strip.mesh = strip_mesh
+	strip.material_override = strip_mat
+	strip.position = Vector3(0.0, 0.05, -185.0)
+	add_child(strip)
 
-	var sand_zone := get_node_or_null("../SandTrialZone") as Node3D
-	if sand_zone:
-		sand_zone.position.y = 0.02
-		var s_skirt := MeshInstance3D.new()
-		var s_box := BoxMesh.new()
-		s_box.size = Vector3(50.0, 0.24, 50.0)
-		s_skirt.mesh = s_box
-		s_skirt.material_override = sand_skirt_mat
-		s_skirt.position = Vector3(sand_zone.position.x, -0.08, sand_zone.position.z)
-		add_child(s_skirt)
+	var pylon_mesh := CylinderMesh.new()
+	pylon_mesh.top_radius = 0.25
+	pylon_mesh.bottom_radius = 0.35
+	pylon_mesh.height = 4.2
+
+	for z_step in range(5):
+		var z_pos := -140.0 - (z_step * 24.0)
+		for side in [-14.5, 14.5]:
+			var pylon := MeshInstance3D.new()
+			pylon.mesh = pylon_mesh
+			pylon.material_override = marker_mat
+			pylon.position = Vector3(side, 2.1, z_pos)
+			add_child(pylon)
 
 
-func _spawn_canyon_rocks() -> void:
-	var rock_tex := _make_dirt_texture(
-		Color(0.38, 0.31, 0.25, 1.0),
-		Color(0.52, 0.44, 0.36, 1.0),
-		Color(0.22, 0.17, 0.13, 1.0),
-		0.0,
-		256
-	)
-	var rock_normal := _make_normal_from_noise(3.2, 128)
-	var rock_mat := StandardMaterial3D.new()
-	rock_mat.albedo_texture = rock_tex
-	rock_mat.normal_enabled = true
-	rock_mat.normal_texture = rock_normal
-	rock_mat.normal_scale = 1.0
-	rock_mat.roughness = 0.88
+func _build_timber_trail_nw() -> void:
+	var log_mat := _make_shared_mat(Color(0.28, 0.18, 0.10, 1.0), 0.92)
+	var log_mesh := CylinderMesh.new()
+	log_mesh.top_radius = 0.45
+	log_mesh.bottom_radius = 0.52
+	log_mesh.height = 7.5
 
-	# Also soften existing scene rocks (ObstacleRock1..3) by adding a flattened boulder cap
-	for existing_name in ["ObstacleRock1", "ObstacleRock2", "ObstacleRock3"]:
-		var ex := get_node_or_null("../%s" % existing_name) as Node3D
-		if ex:
-			var cap := MeshInstance3D.new()
-			var sph := SphereMesh.new()
-			sph.radius = 1.25
-			sph.height = 1.65
-			cap.mesh = sph
-			cap.material_override = rock_mat
-			cap.scale = Vector3(1.15, 0.85, 1.1)
-			ex.add_child(cap)
-
-	for i in range(rock_count):
-		var body := StaticBody3D.new()
-		var sx := _rng.randf_range(1.8, 4.2)
-		var sy := _rng.randf_range(0.8, 2.2)
-		var sz := _rng.randf_range(1.8, 4.2)
-
-		var rx := _rng.randf_range(18.0, 54.0)
-		var rz := _rng.randf_range(-88.0, -24.0)
-		body.position = Vector3(rx, sy * 0.42, rz)
-		body.rotation_degrees = Vector3(
-			_rng.randf_range(-8.0, 8.0),
-			_rng.randf_range(0.0, 360.0),
-			_rng.randf_range(-8.0, 8.0)
+	var center := Vector3(-115.0, 0.0, -110.0)
+	for i in range(14):
+		var row := i / 2
+		var col := i % 2
+		var yaw := _rng.randf_range(-0.45, 0.45)
+		var pos := center + Vector3(
+			(col - 0.5) * 14.0 + _rng.randf_range(-2.0, 2.0),
+			0.35,
+			-row * 11.0 + _rng.randf_range(-2.0, 2.0)
 		)
 
-		var col := CollisionShape3D.new()
-		var shape := BoxShape3D.new()
-		shape.size = Vector3(sx * 0.92, sy * 0.9, sz * 0.92)
-		col.shape = shape
-		body.add_child(col)
+		var log_body := StaticBody3D.new()
+		log_body.position = pos
+		log_body.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+		log_body.rotation.y = yaw
 
-		var mesh_inst := MeshInstance3D.new()
-		if i % 2 == 0:
-			var sph := SphereMesh.new()
-			sph.radius = 0.5
-			sph.height = 1.0
-			sph.radial_segments = 16
-			sph.rings = 10
-			mesh_inst.mesh = sph
-			mesh_inst.scale = Vector3(sx, sy, sz)
-		else:
-			var cyl := CylinderMesh.new()
-			cyl.top_radius = 0.36
-			cyl.bottom_radius = 0.52
-			cyl.height = 1.0
-			cyl.radial_segments = 14
-			mesh_inst.mesh = cyl
-			mesh_inst.scale = Vector3(sx, sy, sz)
+		var log_node := MeshInstance3D.new()
+		log_node.mesh = log_mesh
+		log_node.material_override = log_mat
+		log_body.add_child(log_node)
 
-		mesh_inst.material_override = rock_mat
-		body.add_child(mesh_inst)
-		body.add_to_group("rocks")
-		add_child(body)
+		var shape := CylinderShape3D.new()
+		shape.radius = 0.48
+		shape.height = 7.5
+		var col_node := CollisionShape3D.new()
+		col_node.shape = shape
+		log_body.add_child(col_node)
+
+		add_child(log_body)
 
 
-func _spawn_sand_dunes() -> void:
-	var sand_tex := _make_dirt_texture(
-		Color(0.62, 0.49, 0.30, 1.0),
-		Color(0.75, 0.61, 0.39, 1.0),
-		Color(0.44, 0.33, 0.19, 1.0),
-		0.1,
-		256
-	)
-	var sand_mat := StandardMaterial3D.new()
-	sand_mat.albedo_texture = sand_tex
-	sand_mat.roughness = 0.95
+func _build_quarry_mesa_ne() -> void:
+	var mesa_mat := _make_shared_mat(Color(0.47, 0.31, 0.20, 1.0), 0.93)
+	var center := Vector3(115.0, 0.0, -115.0)
 
-	for i in range(dune_count):
+	var tiers := [
+		{"size": Vector3(38.0, 3.2, 34.0), "y": 1.6, "offset": Vector3.ZERO},
+		{"size": Vector3(24.0, 3.2, 22.0), "y": 4.8, "offset": Vector3(-3.0, 0.0, -2.0)},
+		{"size": Vector3(12.0, 3.0, 12.0), "y": 7.9, "offset": Vector3(4.0, 0.0, 3.0)}
+	]
+
+	for t in tiers:
+		var tier_size: Vector3 = t["size"]
+		var off: Vector3 = t["offset"]
+
 		var body := StaticBody3D.new()
-		var dx := _rng.randf_range(-45.0, 45.0)
-		var dz := _rng.randf_range(-165.0, -105.0)
-		var sx := _rng.randf_range(10.0, 19.0)
-		var sy := _rng.randf_range(0.55, 1.25)
-		var sz := _rng.randf_range(9.0, 17.0)
+		body.position = center + off + Vector3(0.0, float(t["y"]), 0.0)
 
-		var pitch := _rng.randf_range(-7.0, 7.0)
-		body.position = Vector3(dx, sy * 0.25, dz)
-		body.rotation_degrees = Vector3(pitch, _rng.randf_range(-15.0, 15.0), _rng.randf_range(-4.0, 4.0))
+		var mesh := BoxMesh.new()
+		mesh.size = tier_size
+		var node := MeshInstance3D.new()
+		node.mesh = mesh
+		node.material_override = mesa_mat
+		body.add_child(node)
 
-		var col := CollisionShape3D.new()
 		var shape := BoxShape3D.new()
-		shape.size = Vector3(sx * 0.9, sy * 0.85, sz * 0.9)
+		shape.size = tier_size
+		var col := CollisionShape3D.new()
 		col.shape = shape
 		body.add_child(col)
 
-		var mesh_inst := MeshInstance3D.new()
-		var sph := SphereMesh.new()
-		sph.radius = 0.5
-		sph.height = 1.0
-		sph.radial_segments = 16
-		sph.rings = 10
-		mesh_inst.mesh = sph
-		mesh_inst.scale = Vector3(sx, sy, sz)
-		mesh_inst.material_override = sand_mat
-
-		body.add_child(mesh_inst)
-		body.add_to_group("sand_zones")
 		add_child(body)
 
 
-func _spawn_mud_borders() -> void:
-	# Adds a slightly wider damp-earth apron around mud zones so edges blend into dirt
-	var damp_tex := _make_dirt_texture(
-		Color(0.22, 0.15, 0.09, 1.0),
-		Color(0.32, 0.22, 0.13, 1.0),
-		Color(0.13, 0.08, 0.04, 1.0),
-		0.28,
-		256
-	)
-	var damp_mat := StandardMaterial3D.new()
-	damp_mat.albedo_texture = damp_tex
-	damp_mat.uv1_scale = Vector3(4.0, 4.0, 1.0)
-	damp_mat.roughness = 0.48
-	damp_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.85)
-	damp_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+func _build_basin_crossing_sw() -> void:
+	var mud_mat := _make_shared_mat(Color(0.18, 0.12, 0.08, 1.0), 0.45)
+	var island_mat := _make_shared_mat(Color(0.39, 0.30, 0.21, 1.0), 0.9)
 
-	for mud_node in get_tree().get_nodes_in_group("mud_zones"):
-		if not (mud_node is Node3D):
-			continue
-		var m_3d := mud_node as Node3D
-		var apron := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(17.5, 0.06, 19.5)
-		apron.mesh = box
-		apron.material_override = damp_mat
-		apron.position = Vector3(m_3d.global_position.x, 0.025, m_3d.global_position.z)
-		add_child(apron)
+	var basin_mesh := BoxMesh.new()
+	basin_mesh.size = Vector3(68.0, 0.12, 68.0)
+	var basin := MeshInstance3D.new()
+	basin.mesh = basin_mesh
+	basin.material_override = mud_mat
+	basin.position = Vector3(-110.0, 0.04, 85.0)
+	add_child(basin)
 
+	var island_mesh := CylinderMesh.new()
+	island_mesh.top_radius = 6.5
+	island_mesh.bottom_radius = 8.5
+	island_mesh.height = 0.7
 
-func _spawn_dirt_town_posts() -> void:
-	var wood_mat := StandardMaterial3D.new()
-	wood_mat.albedo_color = Color(0.28, 0.20, 0.13, 1.0)
-	wood_mat.roughness = 0.92
+	for coords in [
+		Vector3(-126.0, 0.3, 72.0),
+		Vector3(-96.0, 0.3, 88.0),
+		Vector3(-118.0, 0.3, 104.0)
+	]:
+		var body := StaticBody3D.new()
+		body.position = coords
 
-	for i in range(fence_post_count):
-		var side := -1.0 if i % 2 == 0 else 1.0
-		var z_pos := -8.0 - float(i / 2) * 8.5
-		var post := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.09
-		cyl.bottom_radius = 0.11
-		cyl.height = 1.15
-		post.mesh = cyl
-		post.material_override = wood_mat
-		post.position = Vector3(side * 9.5 + _rng.randf_range(-0.4, 0.4), 0.55, z_pos)
-		post.rotation_degrees = Vector3(_rng.randf_range(-4.0, 4.0), 0.0, _rng.randf_range(-5.0, 5.0))
-		add_child(post)
+		var island := MeshInstance3D.new()
+		island.mesh = island_mesh
+		island.material_override = island_mat
+		body.add_child(island)
+
+		var shape := CylinderShape3D.new()
+		shape.radius = 7.5
+		shape.height = 0.7
+		var col := CollisionShape3D.new()
+		col.shape = shape
+		body.add_child(col)
+
+		add_child(body)
