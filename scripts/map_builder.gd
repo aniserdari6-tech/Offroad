@@ -4,6 +4,11 @@ extends Node3D
 @export var seed_value := 4242
 
 var _rng := RandomNumberGenerator.new()
+var _dirt_mat: StandardMaterial3D
+var _mud_mat: StandardMaterial3D
+var _sand_mat: StandardMaterial3D
+var _rock_mat: StandardMaterial3D
+var _wood_mat: StandardMaterial3D
 
 const CHECKPOINTS := [
 	{"name": "HILL RIDGE", "pos": Vector3(0.0, 0.0, -10.0), "color": Color(0.95, 0.72, 0.20, 1.0)},
@@ -19,24 +24,100 @@ const CHECKPOINTS := [
 
 func _ready() -> void:
 	_rng.seed = seed_value
+	_build_pbr_materials()
 	_build_ground_and_skirt()
+	_build_mud_and_sand_patches()
 	_build_starter_boulders()
 	_spawn_checkpoints()
 	_expand_world_sectors()
 
 
-func _make_shared_mat(color: Color, roughness := 0.92, metallic := 0.0) -> StandardMaterial3D:
+func _make_noise_texture(freq: float, cellular := false, bump_strength := 0.65, size := 256) -> NoiseTexture2D:
+	var noise := FastNoiseLite.new()
+	noise.seed = _rng.randi()
+	noise.frequency = freq
+	noise.fractal_octaves = 3
+	noise.noise_type = FastNoiseLite.TYPE_CELLULAR if cellular else FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+
+	var tex := NoiseTexture2D.new()
+	tex.noise = noise
+	tex.width = size
+	tex.height = size
+	tex.seamless = true
+	tex.as_normal_map = bump_strength > 0.0
+	tex.bump_strength = bump_strength
+	return tex
+
+
+func _make_albedo_noise_texture(dark_col: Color, light_col: Color, freq: float, size := 256) -> GradientTexture2D:
+	var noise := FastNoiseLite.new()
+	noise.seed = _rng.randi()
+	noise.frequency = freq
+	noise.fractal_octaves = 3
+
+	var grad := Gradient.new()
+	grad.set_color(0, dark_col)
+	grad.set_color(1, light_col)
+
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	for y in range(size):
+		for x in range(size):
+			var n := (noise.get_noise_2d(float(x), float(y)) + 1.0) * 0.5
+			img.set_pixel(x, y, dark_col.lerp(light_col, clampf(n, 0.0, 1.0)))
+
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	var img_tex := ImageTexture.create_from_image(img)
+	# Return via a StandardMaterial3D helper below using img_tex directly
+	return tex
+
+
+func _make_surface_mat(dark_col: Color, light_col: Color, freq: float, roughness: float, metallic := 0.0, bump := 0.7, uv_scale := Vector3(24.0, 24.0, 24.0), wet_clearcoat := 0.0) -> StandardMaterial3D:
+	var size := 256
+	var noise := FastNoiseLite.new()
+	noise.seed = _rng.randi()
+	noise.frequency = freq
+	noise.fractal_octaves = 4
+
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	for y in range(size):
+		for x in range(size):
+			var v := (noise.get_noise_2d(float(x), float(y)) + 1.0) * 0.5
+			var grain := _rng.randf_range(-0.04, 0.04)
+			var t := clampf(v + grain, 0.0, 1.0)
+			img.set_pixel(x, y, dark_col.lerp(light_col, t))
+
+	var albedo_tex := ImageTexture.create_from_image(img)
+	var normal_tex := _make_noise_texture(freq * 1.6, true, bump, size)
+
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
+	mat.albedo_texture = albedo_tex
+	mat.normal_enabled = true
+	mat.normal_texture = normal_tex
+	mat.normal_scale = bump
 	mat.roughness = roughness
 	mat.metallic = metallic
+	mat.uv1_triplanar = true
+	mat.uv1_triplanar_sharpness = 2.0
+	mat.uv1_scale = uv_scale
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	if wet_clearcoat > 0.0:
+		mat.clearcoat_enabled = true
+		mat.clearcoat = wet_clearcoat
+		mat.clearcoat_roughness = 0.14
 	return mat
 
 
+func _build_pbr_materials() -> void:
+	_dirt_mat = _make_surface_mat(Color(0.27, 0.19, 0.12, 1.0), Color(0.50, 0.39, 0.27, 1.0), 0.06, 0.94, 0.0, 0.75, Vector3(0.08, 0.08, 0.08))
+	_mud_mat = _make_surface_mat(Color(0.11, 0.07, 0.04, 1.0), Color(0.24, 0.16, 0.10, 1.0), 0.11, 0.26, 0.05, 0.85, Vector3(0.16, 0.16, 0.16), 0.85)
+	_sand_mat = _make_surface_mat(Color(0.68, 0.55, 0.34, 1.0), Color(0.88, 0.77, 0.54, 1.0), 0.09, 0.91, 0.0, 0.55, Vector3(0.12, 0.12, 0.12))
+	_rock_mat = _make_surface_mat(Color(0.25, 0.19, 0.14, 1.0), Color(0.49, 0.39, 0.29, 1.0), 0.08, 0.95, 0.0, 1.15, Vector3(0.18, 0.18, 0.18))
+	_wood_mat = _make_surface_mat(Color(0.16, 0.10, 0.06, 1.0), Color(0.35, 0.23, 0.13, 1.0), 0.14, 0.90, 0.0, 0.95, Vector3(0.25, 0.25, 0.25))
+
+
 func _build_ground_and_skirt() -> void:
-	var ground_mat := _make_shared_mat(Color(0.44, 0.34, 0.23, 1.0), 0.95)
-	var skirt_mat := _make_shared_mat(Color(0.28, 0.20, 0.14, 1.0), 0.98)
+	var skirt_mat := _make_surface_mat(Color(0.15, 0.10, 0.07, 1.0), Color(0.28, 0.20, 0.14, 1.0), 0.05, 0.98, 0.0, 0.7, Vector3(0.05, 0.05, 0.05))
 
 	var ground_body := StaticBody3D.new()
 	ground_body.name = "DirtTownGround"
@@ -51,7 +132,7 @@ func _build_ground_and_skirt() -> void:
 	mesh.size = Vector3(map_half_size * 2.0, 0.4, map_half_size * 2.0)
 	var vis := MeshInstance3D.new()
 	vis.mesh = mesh
-	vis.material_override = ground_mat
+	vis.material_override = _dirt_mat
 	vis.position = Vector3(0.0, -0.55, 0.0)
 	ground_body.add_child(vis)
 	add_child(ground_body)
@@ -75,8 +156,27 @@ func _build_ground_and_skirt() -> void:
 		add_child(s_node)
 
 
+func _build_mud_and_sand_patches() -> void:
+	var mud_bog_mesh := BoxMesh.new()
+	mud_bog_mesh.size = Vector3(34.0, 0.14, 34.0)
+	var mud_bog := MeshInstance3D.new()
+	mud_bog.name = "MudBogPatch"
+	mud_bog.mesh = mud_bog_mesh
+	mud_bog.material_override = _mud_mat
+	mud_bog.position = Vector3(-28.0, 0.05, -46.0)
+	add_child(mud_bog)
+
+	var sand_mesh := BoxMesh.new()
+	sand_mesh.size = Vector3(54.0, 0.16, 54.0)
+	var sand_zone := MeshInstance3D.new()
+	sand_zone.name = "SandTrialZone"
+	sand_zone.mesh = sand_mesh
+	sand_zone.material_override = _sand_mat
+	sand_zone.position = Vector3(0.0, 0.06, -135.0)
+	add_child(sand_zone)
+
+
 func _build_starter_boulders() -> void:
-	var rock_mat := _make_shared_mat(Color(0.42, 0.33, 0.24, 1.0), 0.93)
 	var center := Vector3(34.0, 0.0, -55.0)
 
 	for i in range(24):
@@ -96,7 +196,7 @@ func _build_starter_boulders() -> void:
 
 		var vis := MeshInstance3D.new()
 		vis.mesh = cyl
-		vis.material_override = rock_mat
+		vis.material_override = _rock_mat
 		vis.scale = Vector3(1.0, 1.0, _rng.randf_range(0.8, 1.25))
 		body.add_child(vis)
 
@@ -120,14 +220,20 @@ func _spawn_checkpoints() -> void:
 	cap_mesh.radius = 0.75
 	cap_mesh.height = 1.5
 
+	var pole_mat := StandardMaterial3D.new()
+	pole_mat.albedo_color = Color(0.22, 0.20, 0.18, 1.0)
+	pole_mat.roughness = 0.85
+
 	for cp in CHECKPOINTS:
 		var pos: Vector3 = cp["pos"]
 		var color: Color = cp["color"]
-		var mat := _make_shared_mat(color, 0.45)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = color
+		mat.roughness = 0.42
 
 		var pole := MeshInstance3D.new()
 		pole.mesh = pole_mesh
-		pole.material_override = _make_shared_mat(Color(0.24, 0.22, 0.20, 1.0), 0.85)
+		pole.material_override = pole_mat
 		pole.position = pos + Vector3(0.0, 3.25, 0.0)
 		add_child(pole)
 
@@ -147,9 +253,6 @@ func _expand_world_sectors() -> void:
 
 
 func _build_perimeter_ridges() -> void:
-	var rock_mat := _make_shared_mat(Color(0.36, 0.27, 0.19, 1.0), 0.94)
-	var post_mat := _make_shared_mat(Color(0.22, 0.15, 0.09, 1.0), 0.92)
-
 	var ridge_mesh := CylinderMesh.new()
 	ridge_mesh.top_radius = 4.5
 	ridge_mesh.bottom_radius = 11.0
@@ -179,7 +282,7 @@ func _build_perimeter_ridges() -> void:
 
 			var mound := MeshInstance3D.new()
 			mound.mesh = ridge_mesh
-			mound.material_override = rock_mat
+			mound.material_override = _rock_mat
 			mound.scale = Vector3(scale_xz, scale_y, scale_xz)
 			ridge_body.add_child(mound)
 
@@ -194,14 +297,16 @@ func _build_perimeter_ridges() -> void:
 			if i % 2 == 0:
 				var post := MeshInstance3D.new()
 				post.mesh = post_mesh
-				post.material_override = post_mat
+				post.material_override = _wood_mat
 				post.position = pos + Vector3(0.0, 1.3, 0.0)
 				add_child(post)
 
 
 func _build_speed_flat_north() -> void:
-	var strip_mat := _make_shared_mat(Color(0.44, 0.35, 0.25, 1.0), 0.82)
-	var marker_mat := _make_shared_mat(Color(0.88, 0.68, 0.22, 1.0), 0.5)
+	var strip_mat := _make_surface_mat(Color(0.32, 0.25, 0.18, 1.0), Color(0.52, 0.42, 0.30, 1.0), 0.04, 0.78, 0.0, 0.35, Vector3(0.10, 0.10, 0.10))
+	var marker_mat := StandardMaterial3D.new()
+	marker_mat.albedo_color = Color(0.88, 0.68, 0.22, 1.0)
+	marker_mat.roughness = 0.5
 
 	var strip_mesh := BoxMesh.new()
 	strip_mesh.size = Vector3(26.0, 0.14, 110.0)
@@ -228,7 +333,6 @@ func _build_speed_flat_north() -> void:
 
 
 func _build_timber_trail_nw() -> void:
-	var log_mat := _make_shared_mat(Color(0.28, 0.18, 0.10, 1.0), 0.92)
 	var log_mesh := CylinderMesh.new()
 	log_mesh.top_radius = 0.45
 	log_mesh.bottom_radius = 0.52
@@ -252,7 +356,7 @@ func _build_timber_trail_nw() -> void:
 
 		var log_node := MeshInstance3D.new()
 		log_node.mesh = log_mesh
-		log_node.material_override = log_mat
+		log_node.material_override = _wood_mat
 		log_body.add_child(log_node)
 
 		var shape := CylinderShape3D.new()
@@ -266,7 +370,6 @@ func _build_timber_trail_nw() -> void:
 
 
 func _build_quarry_mesa_ne() -> void:
-	var mesa_mat := _make_shared_mat(Color(0.47, 0.31, 0.20, 1.0), 0.93)
 	var center := Vector3(115.0, 0.0, -115.0)
 
 	var tiers := [
@@ -286,7 +389,7 @@ func _build_quarry_mesa_ne() -> void:
 		mesh.size = tier_size
 		var node := MeshInstance3D.new()
 		node.mesh = mesh
-		node.material_override = mesa_mat
+		node.material_override = _rock_mat
 		body.add_child(node)
 
 		var shape := BoxShape3D.new()
@@ -299,14 +402,12 @@ func _build_quarry_mesa_ne() -> void:
 
 
 func _build_basin_crossing_sw() -> void:
-	var mud_mat := _make_shared_mat(Color(0.18, 0.12, 0.08, 1.0), 0.45)
-	var island_mat := _make_shared_mat(Color(0.39, 0.30, 0.21, 1.0), 0.9)
-
 	var basin_mesh := BoxMesh.new()
-	basin_mesh.size = Vector3(68.0, 0.12, 68.0)
+	basin_mesh.size = Vector3(68.0, 0.14, 68.0)
 	var basin := MeshInstance3D.new()
+	basin.name = "MudBasinPatch"
 	basin.mesh = basin_mesh
-	basin.material_override = mud_mat
+	basin.material_override = _mud_mat
 	basin.position = Vector3(-110.0, 0.08, 85.0)
 	add_child(basin)
 
@@ -325,7 +426,7 @@ func _build_basin_crossing_sw() -> void:
 
 		var island := MeshInstance3D.new()
 		island.mesh = island_mesh
-		island.material_override = island_mat
+		island.material_override = _dirt_mat
 		body.add_child(island)
 
 		var shape := CylinderShape3D.new()
