@@ -14,15 +14,15 @@ signal state_changed
 @export var part_max_hp := 100.0
 @export var max_detached_parts := 8
 
-@onready var cockpit_cam: Camera3D = $CockpitCam
-@onready var chase_cam: Camera3D = $ChaseCam
-@onready var parts_container: Node3D = $Parts
+@onready var cockpit_cam: Camera3D = get_node_or_null("CockpitCam")
+@onready var chase_cam: Camera3D = get_node_or_null("ChaseCam")
+@onready var parts_container: Node = get_node_or_null("Parts")
 
 var throttle_input := 0.0
 var steer_input := 0.0
 var awd_enabled := true
 var diff_lock_enabled := false
-var gear := 1 # -1 = Reverse, 0 = Neutral, 1..4 = Forward gears
+var gear := 1
 var use_cockpit := false
 
 var _look_yaw := 0.0
@@ -48,7 +48,8 @@ func _ready() -> void:
 	contact_monitor = true
 	if max_contacts_reported < 4:
 		max_contacts_reported = 4
-	body_entered.connect(_on_body_entered)
+	if not body_entered.is_connected(_on_body_entered):
+		body_entered.connect(_on_body_entered)
 
 	for child in get_children():
 		if child is VehicleWheel3D:
@@ -58,18 +59,18 @@ func _ready() -> void:
 			wheel.suspension_travel = 0.32
 			wheel.wheel_roll_influence = 0.16
 
-	for part in parts_container.get_children():
-		if part is Node3D:
-			_part_hp[part.get_instance_id()] = part_max_hp
+	if parts_container != null:
+		for part in parts_container.get_children():
+			if part is Node3D:
+				_part_hp[part.get_instance_id()] = part_max_hp
+
+	var loader_script := load("res://scripts/wrangler_loader.gd")
+	if loader_script != null and loader_script.has_method("attach_to_truck"):
+		loader_script.call("attach_to_truck", self)
 
 	_update_camera()
 	_apply_camera_look(1.0)
 	state_changed.emit()
-
-	
-	var wrangler_loader := load("res://scripts/wrangler_loader.gd")
-	if wrangler_loader and wrangler_loader.has_method("attach_to_truck"):
-		wrangler_loader.call("attach_to_truck", self)
 
 
 func add_camera_look(delta_px: Vector2) -> void:
@@ -89,7 +90,10 @@ func reset_camera_look() -> void:
 
 
 func _is_in_sand_zone() -> bool:
-	var sand := get_parent().get_node_or_null("SandTrialZone") as Node3D
+	var parent_node := get_parent()
+	if parent_node == null:
+		return false
+	var sand := parent_node.get_node_or_null("SandTrialZone") as Node3D
 	if sand == null:
 		return false
 	var dx := absf(global_position.x - sand.global_position.x)
@@ -219,6 +223,9 @@ func _on_body_entered(other_body: Node) -> void:
 
 
 func _apply_part_damage(amount: float) -> void:
+	if parts_container == null:
+		return
+
 	var local_hit := to_local(_last_impact_pos) if _has_impact_pos else Vector3.ZERO
 
 	for part in parts_container.get_children():
@@ -296,7 +303,6 @@ func _physics_process(delta: float) -> void:
 
 	var speed := linear_velocity.length()
 
-	# Smart Reverse: if holding BRAKE/reverse while nearly stopped in a forward gear, shift into Reverse (-1)
 	if throttle_input < -0.1 and gear > 0 and speed < 1.6:
 		gear = -1
 		state_changed.emit()
@@ -309,7 +315,6 @@ func _physics_process(delta: float) -> void:
 	var gear_mult := _get_gear_multiplier()
 	var effective_throttle := throttle_input
 	if gear == -1 and throttle_input < 0.0:
-		# In Reverse, pressing BRAKE applies reverse throttle smoothly
 		effective_throttle = absf(throttle_input)
 
 	var drive_force := effective_throttle * max_engine_force * gear_mult
