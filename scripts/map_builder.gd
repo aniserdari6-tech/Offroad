@@ -25,25 +25,26 @@ func _ready() -> void:
 	_expand_world_sectors()
 
 
-func _make_shared_mat(color: Color, roughness := 0.9, metallic := 0.0) -> StandardMaterial3D:
+func _make_shared_mat(color: Color, roughness := 0.92, metallic := 0.0) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.roughness = roughness
 	mat.metallic = metallic
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	return mat
 
 
 func _build_ground_and_skirt() -> void:
-	var ground_mat := _make_shared_mat(Color(0.46, 0.35, 0.24, 1.0), 0.94)
+	var ground_mat := _make_shared_mat(Color(0.44, 0.34, 0.23, 1.0), 0.95)
 	var skirt_mat := _make_shared_mat(Color(0.28, 0.20, 0.14, 1.0), 0.98)
 
 	var ground_body := StaticBody3D.new()
 	ground_body.name = "DirtTownGround"
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(map_half_size * 2.0, 2.0, map_half_size * 2.0)
+	shape.size = Vector3(map_half_size * 2.0, 1.0, map_half_size * 2.0)
 	var col := CollisionShape3D.new()
 	col.shape = shape
-	col.position = Vector3(0.0, -1.0, 0.0)
+	col.position = Vector3(0.0, -1.45, 0.0)
 	ground_body.add_child(col)
 
 	var mesh := BoxMesh.new()
@@ -51,7 +52,7 @@ func _build_ground_and_skirt() -> void:
 	var vis := MeshInstance3D.new()
 	vis.mesh = mesh
 	vis.material_override = ground_mat
-	vis.position = Vector3(0.0, -0.2, 0.0)
+	vis.position = Vector3(0.0, -0.55, 0.0)
 	ground_body.add_child(vis)
 	add_child(ground_body)
 
@@ -208,7 +209,7 @@ func _build_speed_flat_north() -> void:
 	var strip := MeshInstance3D.new()
 	strip.mesh = strip_mesh
 	strip.material_override = strip_mat
-	strip.position = Vector3(0.0, 0.05, -185.0)
+	strip.position = Vector3(0.0, 0.08, -185.0)
 	add_child(strip)
 
 	var pylon_mesh := CylinderMesh.new()
@@ -306,7 +307,7 @@ func _build_basin_crossing_sw() -> void:
 	var basin := MeshInstance3D.new()
 	basin.mesh = basin_mesh
 	basin.material_override = mud_mat
-	basin.position = Vector3(-110.0, 0.04, 85.0)
+	basin.position = Vector3(-110.0, 0.08, 85.0)
 	add_child(basin)
 
 	var island_mesh := CylinderMesh.new()
