@@ -150,7 +150,6 @@ func _on_hold_changed(action: String, pressed: bool) -> void:
 			_right_held = pressed
 
 	_throttle = (1.0 if _gas_held else 0.0) - (1.0 if _brake_held else 0.0)
-	# Positive steer turns left in Godot VehicleBody3D; negative turns right.
 	_steer = (1.0 if _left_held else 0.0) - (1.0 if _right_held else 0.0)
 
 	if _truck and _truck.has_method("set_controls"):
